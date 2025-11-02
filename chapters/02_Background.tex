@@ -1,0 +1,802 @@
+\label{ch:background}
+
+This chapter provides the relevant background knowledge involved in the development of this project. First, we will introduce to the reader to the problem of using \acrfullpl{BIE}, to solve \acrfullpl{BVP} in \Cref{sec:scalar_bip}. Then, in \Cref{sec:scattering} a basic description of the problem of electromagnetic scattering will be given, with particular attention to the formulation used to analyse he scattering of thin wires in \Cref{subsec:poclkington}. An introduction to the \acrfull{BEM} formulation for the problem of electromagnetic scattering will be given in \cref{ssec:vector_weak}. Finally, a comprehensive introduction to the \acrfull{BEMPP} will be given in \Cref{sec:bempp}.
+
+\section{Boundary Value Problems and Boundary Integral Equations}
+\label{sec:scalar_bip}
+In this section, we will give an introduction on how to use\acrlongpl{BIE} to solve \acrlong{BVP}. Although they are scalar equations and we are dealing with a vector problem, we will use the Laplace equation for the sake of example.
+
+\subsection{Function spaces and trace operators}
+\label{ssec:scalar_traces}
+
+We will start by giving some definitions of function spaces and trace operators that appear frequently when using the \acrlongpl{BIE}. Let $\Omega\subset\mathbb R^d$ be a bounded Lipschitz domain with boundary $\Gamma=\partial\Omega$.  We start from the well-known Sobolev space $H^1$:
+\begin{equation}
+  H^1(\Omega)
+  = \bigl\{\,u\in L^2(\Omega)\,\bigm|\,\nabla u\in L^2(\Omega)^d\bigr\},
+\end{equation}
+equipped with the norm $\|u\|_{H^1}^2 = \|u\|_{L^2}^2 + \|\nabla u\|_{L^2}^2$.  We define Dirichlet trace operator:
+\begin{equation}
+  \gamma_0 \colon H^1(\Omega)\;\longrightarrow\;H^{1/2}(\Gamma)
+\end{equation}
+as the continuous, surjective mapping that assigns to $u\in H^1(\Omega)$ its boundary values on $\Gamma$.  Here, we define the Sobolev space $H^{1/2}$ as \cite[List of Spaces and Norms]{adams2003sobolev}:
+\begin{equation}
+  H^{1/2}(\Gamma)
+  = \bigl[\;L^2(\Gamma),\;H^1(\Gamma)\bigr]_{1/2}
+  \subset L^2(\Gamma).
+\end{equation}
+This is the interpolation‐space of order $1/2$ \cite{Lions_Magenes_1972} \cite{adams2003sobolev}. In a similar manner, we may define the Neumann (normal‐derivative) trace:
+\begin{equation}
+  \gamma_1 \colon 
+  \{\,u\in H^1(\Omega)\mid \Delta u\in L^2(\Omega)\}
+  \;\longrightarrow\;H^{-1/2}(\Gamma)
+\end{equation}
+This operator is defined using the weak formulation as:
+\begin{equation}
+  \bigl\langle \gamma_1 u,\;\varphi\bigr\rangle_{\,\Gamma}
+  =
+  \int_\Omega \nabla u\!\cdot\!\nabla v \,dx
+  -
+  \int_\Omega (\Delta u)\,v \,dx,
+  \quad
+  \forall \varphi\in H^{1/2}(\Gamma),
+\end{equation}
+where $v\in H^1(\Omega)$ is any extension of $\varphi$ into $\Omega$.  The dual space:
+\begin{equation}
+  H^{-1/2}(\Gamma)
+  = \bigl(H^{1/2}(\Gamma)\bigr)^\prime
+\end{equation}
+this can be defined as a dual space to $H^{1/2}$ \cite{adams2003sobolev}, so the space of functionals that act on $H^{1/2}(\Gamma)$ such that:
+\begin{equation} 
+   ||\varphi||_{H^{-1/2}(\Gamma)} = \sup_{\substack{v \in H^{1/2}(\Gamma)\backslash\{0\}}} \frac{|<\varphi,v>_{L^2(\Gamma)}|}{||v||_{H^{-1/2}(\Gamma)}}
+\end{equation}
+Therefore, it carries the operator‐duality pairing defined as:
+\begin{equation}
+  \langle\,\mu,\varphi\,\rangle_\Gamma
+  \;:=
+    \displaystyle
+    \int_\Gamma \mu(x)\,\varphi(x)\,d\Gamma(x),
+    \quad \mu,\varphi\in L^2(\Gamma)
+\end{equation}
+That is, whenever $\mu\in H^{-1/2}(\Gamma)$ and $\varphi\in H^{1/2}(\Gamma)$ are both smooth enough, the pairing reduces to the usual $L^2(\Gamma)$ inner‐product,  by density it extends to a bounded bilinear form
+\(\langle\cdot,\cdot\rangle_\Gamma: H^{-1/2}(\Gamma)\times H^{1/2}(\Gamma)\to\R\),
+see \cite[Ch.~1–2]{Lions_Magenes_1972} and \cite[\S1.4]{McLean2000}.
+
+\subsection{The Laplace Dirichlet problem}
+\label{ssec:scalar_bvp}
+
+Given boundary data $g\in H^{1/2}(\Gamma)$, the Dirichlet \acrshort{BVP} for the Laplace equation is defined as:
+\begin{equation}
+\begin{cases}
+  &u \in H^1(\Omega),\\
+  &-\Delta u = 0 \quad\text{in }\Omega,\\
+  &\gamma_0 u = g \quad\text{on }\Gamma.
+\end{cases}
+\label{eq:scalar_BVP}
+\end{equation}
+with $u\in H^1(\Omega)$, this \acrshort{BVP} is impossible to solve because it requires the well-definition of the second derivatives. Therefore, in the context of Galerkin methods we normally look at the weak formulation:
+\begin{equation} 
+    \int_\Omega \nabla u \cdot \nabla v \,\, d\Omega = \int_\Omega fv \,\, d \Omega \quad \forall v \in H_0^1(\Omega)
+\end{equation}
+with $u\in H^1_g(\Omega)$, $H^{1}_{g}(\Omega) := \{\, w \in H^{1}(\Omega) \mid \gamma_{0} w = g \,\}$, the Well‐posedness follows from the Lax–Milgram theorem \cite[Thm.~2.9]{McLean2000}.
+
+\subsection{Green’s representation formula}
+\label{ssec:scalar_rep}
+
+Let $G(x,y)$ be the fundamental solution of the Laplacian in free space, i.e.:
+\begin{equation}
+  -\Delta_x\,G(x,y) \;=\;\delta(x-y),
+  \quad
+  G(x,y)=
+  \begin{cases}
+    -\dfrac1{2\pi}\ln|x-y|,\quad&d=2,\\[1ex]
+    \dfrac1{4\pi\,|x-y|},\quad&d=3.
+  \end{cases}
+\label{eq:fundamental_solution}
+\end{equation}
+Then any $u$ solving:
+\[
+  -\Delta u = 0 \quad\text{in }\Omega
+  \quad\text{and}\quad
+  u\in H^1(\Omega),
+\]
+admits the Green's representation formula \cite[\S~4.1]{Sauter2010}, \cite[Chapters 7-8]{McLean2000}:
+\begin{equation}
+  \label{eq:scalar_green}
+  u(x)
+  = \int_\Gamma G(x,y)\,\gamma_1u(y)\,d\Gamma(y)
+    \;-\;\int_\Gamma \frac{\partial G}{\partial n_y}(x,y)\,\gamma_0u(y)\,d\Gamma(y),
+  \qquad x\in\Omega,
+\end{equation}
+where $\gamma_0u=u|_\Gamma$ and $\gamma_1u=\partial_nu|_\Gamma$, for $u$ sufficiently smooth, denote the Dirichlet and Neumann traces, and $\partial/\partial n_y$ is the outward normal derivative at $y\in\Gamma$. \Cref{eq:scalar_green} is of fundamental importance for the \acrshort{BEM}: by expressing the solution at any interior point purely in terms of its boundary values, one reduces the solution to the \acrshort{BVP} to a \acrshort{BIE} for the unknown traces on~$\Gamma$.  This means:
+\begin{itemize}
+  \item One only needs to discretize $\Gamma$ (a ($d-1$)–dimensional manifold) rather than the full $d$–dimensional domain, greatly reducing the number of degrees of freedom.
+  \item Enforcing either Dirichlet or Neumann data on $\Gamma$ leads directly to the boundary operators $V,K,K',W$ (see \autoref{ssec:scalar_operators}), and hence to well‐posed boundary‐integral equations of the first or second kind.
+\end{itemize}
+
+\subsection{Boundary operators and integral equations}
+\label{ssec:scalar_operators}
+
+Taking Dirichlet or Neumann traces of \Cref{eq:scalar_green} leads to the four boundary integral operators \cite[Ch.~4]{Kress2014}. These are, for all $\varphi\in H^{1/2}(\Gamma)$ and $\mu\in  H^{-1/2}(\Gamma)$:
+\begin{equation}
+  \begin{aligned}
+    (V\mu)(x)
+    &= \int_\Gamma G(x,y)\,\mu(y)\,ds(y),
+    &\quad &V\!: H^{-1/2}(\Gamma)\to H^{1/2}(\Gamma),\\[4pt]
+    (K\varphi)(x)
+    &= \int_\Gamma \frac{\partial G}{\partial n_y}(x,y)\,\varphi(y)\,ds(y),
+    &\quad &K\!: H^{1/2}(\Gamma)\to H^{1/2}(\Gamma),\\[4pt]
+    (K'\mu)(x)
+    &= \int_\Gamma \frac{\partial G}{\partial n_x}(x,y)\,\mu(y)\,ds(y),
+    &\quad &K'\!: H^{-1/2}(\Gamma)\to H^{-1/2}(\Gamma),\\[4pt]
+    (W\varphi)(x)
+    &=-\,\frac{\partial}{\partial n_x}
+      \int_\Gamma \frac{\partial G}{\partial n_y}(x,y)\,\varphi(y)\,ds(y),
+    &\quad &W\!: H^{1/2}(\Gamma)\to H^{-1/2}(\Gamma).
+  \end{aligned}
+\label{eq:scalar_operators}
+\end{equation}
+\medskip
+\noindent With these operators we may formulate two different formulation for a \acrshort{BIP} equivalent to the Laplace \acrshort{BVP}. The\textbf{Direct (Kirchoff) formulation}:
+Given $g\in H^{1/2}(\Gamma)$, seek $\varphi\in H^{-1/2}(\Gamma)$ such that
+\begin{equation}
+  \bigl(-\tfrac12I + K\bigr)\varphi = g
+  \quad\text{on }\Gamma,
+\label{eq:direct_bie}
+\end{equation}
+where $\varphi=\gamma_1u$.
+
+\medskip
+\noindent and the \textbf{Indirect (single layer) formulation}:
+Given $g\in H^{1/2}(\Gamma)$, seek $\mu\in H^{-1/2}(\Gamma)$ such that
+\begin{equation}
+  V\mu = g
+  \quad\text{on }\Gamma.
+\label{eq:indirect_bie}
+\end{equation}
+\medskip
+\noindent In both approaches, the original Dirichlet \acrshort{BVP} \eqref{eq:scalar_BVP} is transformed into a \acrshort{BIP} posed entirely on the $(d-1)$‐dimensional manifold~$\Gamma$ which equals the boundary of the domain.  Concretely:
+\begin{itemize}
+  \item The \emph{direct} formulation \eqref{eq:direct_bie} is an integral equation for the unknown Neumann trace $\varphi=\gamma_1u$, with the Dirichlet data $g$ appearing on the right‐hand side.  
+  \item The \emph{indirect} formulation \eqref{eq:indirect_bie} is an integral equation involving the single‐layer operator $V$, 
+\end{itemize}
+Once the boundary density ($\varphi$ or $\mu$) is determined, the solution $u(x)$ inside $\Omega$ is recovered by evaluating the representation formula given in \Cref{eq:scalar_green}. The well‐posedness and mapping properties of $V,K,K',W$ in the Sobolev‐trace spaces guarantee that these \acrshort{BIP}s are equivalent to the original problem (cf.\ \cite[Thm.~4.17]{Sauter2010}, \cite[Ch.~4]{Kress2014}).
+
+
+
+\section{Electromagnetic Scattering and the Maxwell Equations}
+\label{sec:scattering}
+Now, we get back to the problem of electromagnetic scattering. Electromagnetic scattering is the phenomenon that describes how an incident  electromagnetic field interacts with conducting objects, generating secondary radiation that propagates into the surrounding medium. Mathematically, this gives rise to a \acrfull{BVP}: one seeks field solutions of Maxwell's equations satisfying appropriate boundary conditions on the scatterer's surface and the Silver–Müller radiation condition at infinity. In our case, we will only work with a time-harmonic field. This means that the fields are assumed to harmonically oscillate with a single angle frequency $\omega$. A more comprehensive description of these equations will be given in \Cref{subsec:free_space_maxwell}
+
+\subsection{Free-space time-harmonic Maxwell equations}
+\label{subsec:free_space_maxwell}
+
+In free space, Maxwell's equations in differential form (SI units) are given by:
+\begin{align}
+  \nabla \times \mathbf{E}(\mathbf{r},t) &= -\mu \frac{\partial \mathbf{H}(\mathbf{r},t)}{\partial t}, \\
+  \nabla \times \mathbf{H}(\mathbf{r},t) &= \varepsilon \frac{\partial \mathbf{E}(\mathbf{r},t)}{\partial t} + \mathbf{J}(\mathbf{r},t), \\
+  \nabla \cdot \mathbf{E}(\mathbf{r},t) &= 0, \\
+  \nabla \cdot \mathbf{H}(\mathbf{r},t) &= 0,
+\end{align}
+where $\mathbf{E}$ and $\mathbf{H}$ are the electric and magnetic fields, $\varepsilon$ and $\mu$ are the permittivity and permeability, we assume a linear and homogeneous medium, that is $\mu, \varepsilon$ are constant. $\mathbf{J}=0$ in source-free regions. Assuming \textit{time-harmonic} fields of angular frequency $\omega$, we write
+\begin{equation}
+  \mathbf{E}(\mathbf{r},t) = \Re\{ \mathbf{E}(\mathbf{r}) e^{-i\omega t} \},
+  \quad
+  \mathbf{H}(\mathbf{r},t) = \Re\{ \mathbf{H}(\mathbf{r}) e^{-i\omega t} \}.
+\end{equation}
+Substitution into Maxwell's curl equations and factoring out $e^{-i\omega t}$ yields:
+\begin{align}
+\label{eq:form2}
+  \nabla \times \mathbf{E}(\mathbf{r}) &= i\omega \mu \mathbf{H}(\mathbf{r}), \\
+  \nabla \times \mathbf{H}(\mathbf{r}) &= -i\omega \varepsilon \mathbf{E}(\mathbf{r}).
+\end{align}
+Taking the curl of the first equation and using the second, we obtain:
+\[
+  \nabla \times (\nabla \times \mathbf{E})
+  = i\omega \mu (\nabla \times \mathbf{H})
+  = i\omega \mu (-i\omega \varepsilon \mathbf{E})
+  = \omega^2 \mu \varepsilon \mathbf{E}.
+\]
+ Then, we can use the vector identity $\nabla \times (\nabla \times \mathbf{E}) = \nabla(\nabla \cdot \mathbf{E}) - \nabla^2 \mathbf{E}$ and noting $\nabla \cdot \mathbf{E}=0$ in free space, the \textit{vector Helmholtz} equation follows:
+\begin{equation}  
+  \nabla^2 \mathbf{E}(\mathbf{r}) + k^2 \mathbf{E}(\mathbf{r}) = 0,
+  \quad \text{with} \quad k = \omega \sqrt{\mu \varepsilon}
+  \label{eq:vec_helmhotz}
+\end{equation}
+$k$ is called the \textit{wavenumber}. Similarly, $\mathbf{H}(\mathbf{r})$ satisfies the same Helmholtz equation:
+\begin{equation}
+  \nabla^2 \mathbf{H}(\mathbf{r}) + k^2 \mathbf{H}(\mathbf{r}) = 0
+\end{equation}
+ These equations form the basis for time-harmonic electromagnetic scattering and radiation problems in free space. In \Cref{subsec:poclkington} we will derive an integral equation specific to treat the scattering of thin wires. Now, we shall focus on formulating \Cref{eq:vec_helmhotz} as a \acrshort{BIP}.
+
+
+
+\subsection{Function spaces and tangential traces}
+\label{subsec:vector_traces}
+
+Just as we did for the Laplace problem, we will start by giving some basic definition about the Function spaces and operators used. Let $\Omega\subset\mathbb{R}^3$ be a bounded Lipschitz domain with boundary~$\Gamma$.  The $H-$curl space is defined as \cite[List of Spaces and Norms]{adams2003sobolev}:
+\begin{equation}
+  \mathbf{H}(\mathrm{curl},\Omega)
+  = \bigl\{\mathbf{E}\in L^2(\Omega)^3
+     \;\bigm|\;\nabla\times\mathbf{E}\in L^2(\Omega)^3\bigr\},
+\end{equation}
+equipped with the norm $\|\mathbf{E}\|_{\mathbf{H}(\mathrm{curl}(\Omega))}^2
+=\|\mathbf{E}\|_{L^2(\Omega)}^2+\|\nabla\times\mathbf{E}\|_{L^2(\Omega)}^2$ \cite[List of Spaces and Norms]{adams2003sobolev}. Similarly, the space $H$-div is defined as:  
+\begin{equation}
+  \mathbf{H}(\mathrm{div},\Omega)
+  = \bigl\{\mathbf{E}\in L^2(\Omega)^3
+     \;\bigm|\;\nabla\cdot\mathbf{E}\in L^2(\Omega)^3\bigr\},
+\end{equation}
+We shall now define the surface divergence and curl to be able to form compatible Sobolev spaces for The Maxwell \acrshortpl{BIE}.  First, in a local parametrization $x(u_1,u_2)$ set the tangent basis $\mathbf a_i=\partial_{u_i}x$, the metric $g_{ij}=\mathbf a_i\!\cdot\!\mathbf a_j$, its inverse $g^{ij}$, and $\sqrt{g}=\sqrt{\det(g_{ij})}$. For a scalar $f$ on $\Gamma$, the surface gradient is
+\begin{equation}
+  \nabla_\Gamma f \;=\; \sum_{i,j=1}^2 g^{ij}\,\frac{\partial f}{\partial u_i}\,\mathbf a_j .
+\end{equation}
+For a tangential vector field $\phi$ with \emph{contravariant} components $\phi^i$ (so $\phi=\sum_i \phi^i\,\mathbf a_i$), the surface divergence is given by the duality identity
+\begin{equation}
+  \int_\Gamma (\operatorname{div}_\Gamma \phi)\, q
+  \;=\; - \int_\Gamma \phi \cdot \nabla_\Gamma q
+  \qquad \forall\, q\in H^1(\Gamma).
+\end{equation}
+The (scalar) surface curl of a tangential vector field $\psi$ is defined by duality via Stokes’ theorem:
+\begin{equation}
+  \int_\Gamma (\operatorname{curl}_\Gamma \psi)\, q
+  \;=\; \int_\Gamma \psi \cdot \big(\mathbf n \times \nabla_\Gamma q\big)
+  \qquad \forall\, q\in H^1(\Gamma),
+\end{equation}
+and we then have the identities:
+\begin{equation}
+  \operatorname{curl}_\Gamma \psi
+  \;=\; -\,\operatorname{div}_\Gamma(\mathbf n \times \psi),
+  \qquad
+  \operatorname{div}_\Gamma \phi
+  \;=\; \operatorname{curl}_\Gamma(\mathbf n \times \phi).
+\end{equation}
+Finally, for a scalar $u$ on $\Gamma$, the tangential (vector) curl is
+\begin{equation}
+  \mathbf{curl}_\Gamma u \;=\; \mathbf n \times \nabla_\Gamma u .
+\end{equation}
+
+from \cite[Sec.~3.4]{Monk_2003}. We may now define the trace spaces that we will need to define the \acrshortpl{BIE} for the Maxwell equations: 
+\begin{equation}
+\begin{aligned}
+  \mathbf H^{-1/2}(\mathrm{div}_\Gamma,\Gamma)
+  &= \bigl\{\phi\in H^{-1/2}(\Gamma)^3 
+       \;\bigm|\;\mathrm{div}_\Gamma\phi\in H^{-1/2}(\Gamma)\bigr\},\\
+  \mathbf H^{-1/2}(\mathrm{curl}_\Gamma,\Gamma)
+  &= \bigl\{\psi\in H^{-1/2}(\Gamma)^3 
+       \;\bigm|\;\mathrm{curl}_\Gamma\psi\in H^{-1/2}(\Gamma)\bigr\},
+\end{aligned}
+\label{eq:trace-spaces}
+\end{equation}
+\cite[List of Spaces and Norms]{adams2003sobolev}
+note, that:
+\begin{equation}
+    \mathbf{n} \times ( H^{-1/2}(\text{div}_{\Gamma}, \Gamma)) = H^{-1/2}(\mathbf{curl}_{\Gamma}, \Gamma),
+\end{equation}
+\cite[List of Spaces and Norms]{adams2003sobolev}. On the boundary we have the Dirichlet trace operator:
+\[
+  \gamma_t\colon \mathbf{H}(\mathrm{curl},\Omega)\;\longrightarrow\;
+  \mathbf{H}^{-1/2}(\mathrm{div}_\Gamma,\Gamma),
+  \qquad
+  \gamma_t(\mathbf{E})=\mathbf{n}\times\mathbf{E}\big|_\Gamma,
+\]
+\cite[Sec. ~4]{buffa_hiptmair}. And the "magnetic" Neumann trace which retrieve the  tangential trace of the magetic field solution.  This two spaces form a standard $L^2$ duality pairing \cite{Scroggs2017}. While the space $H^{1/2}(\text{div}_{\Gamma}, \Gamma)$ is also its own dual with respect to the antisymmetric inner product:
+\begin{equation}
+    \langle \mathbf{a}, \mathbf{b}\rangle_{\Gamma} = \int_{\Gamma} \mathbf{a} \cdot  (\mathbf{n} \times \mathbf{b})
+\end{equation} 
+
+% \subsection{Stratton–Chu Representation and \acrshort{EFIE}}
+% \label{sec:stratton_chu}
+
+% Now that we have all the relevant definitions, we look for a suitable representation formula to represent the \acrshort{BVP} on the boundary of the domain. In free space ($k^2=\omega^2\mu\varepsilon$) any radiating solution of the vector Helmholtz:
+% \[
+%   \nabla\times\nabla\times\mathbf{E}-k^2\mathbf{E}=0
+%   \quad\text{in }\mathbb{R}^3\setminus \bar{\Omega},
+% \]
+% can be written using the Stratton–Chu representation formula \cite[Sec.~4]{buffa_hiptmair}:
+% \begin{equation}
+%   \mathbf{E}(x)
+%   = \nabla\times\int_\Gamma G_k(x,y)\,\bigl[\mathbf{n}(y)\times\mathbf{H}(y)\bigr]\,d\Gamma(y)
+%     \;-\; i\omega\mu\int_\Gamma G_k(x,y)\,\bigl[\mathbf{n}(y)\times\mathbf{E}(y)\bigr]\,d\Gamma(y),
+%   \label{eq:stratton_chu}
+% \end{equation}
+% with the free‐space Green’s function $G_k(x,y)=e^{-ik|x-y|}/(4\pi|x-y|)$ being the fundamental solution for the 3-D Helmholtz problem.  For a \acrshort{PEC} scatterer the boundary condition $\gamma_t\mathbf{E}+\gamma_t\mathbf{E}^i=0$ leads, after taking the limit $x\to\Gamma$, to the \acrfull{EFIE}:
+% \begin{equation}
+% \begin{aligned}
+%   \mathbf{n}(x)\times\mathbf{E}^i(x)
+%   = i\omega\mu\,\mathbf{n}(x)\times\!\int_\Gamma G_k(x,y)\,\mathbf{J}(y)\,d\Gamma(y)
+%     \\+\;\mathbf{n}(x)\times\!
+%       \nabla_x\!\times\!\int_\Gamma G_k(x,y)\,\mathbf{J}(y)\,d\Gamma(y),
+%   \label{eq:efie}
+%   \end{aligned}
+% \end{equation}
+% where $\mathbf{J}=\mathbf{n}\times\mathbf{H}$ is the tangential trace of the magnetic field, which equals the surface current distribution on~$\Gamma$ \cite{Nedelec2001}.
+
+%------------------------------------------------------------
+\subsection{Layer Potentials and Boundary Operators}
+\label{sec:maxwell_ops}
+
+On a sufficiently smooth surface $\Gamma$ with unit normal $\mathbf n$, we use the trace
+$\gamma_t$, the surface gradient $\nabla_\Gamma$, and the surface divergence $\text{div}_\Gamma$ as defined above.
+Then, following \cite[Sec.~4]{buffa_hiptmair}, we introduce
+\emph{scalar single layer} and \emph{vector single layer} potentials:
+\begin{align}
+  \Psi_V^\kappa[\varphi](x) := \int_\Gamma \varphi(y)\,E_\kappa(|x-y|)\,d\Gamma(y),\quad x\in\mathbb R^3\!\setminus\!\Gamma
+  \\
+  \Psi_V^\kappa[{\mu}](x) := \int_\Gamma {\mu}(y)\,E_\kappa(|x-y|)\,d\Gamma(y),
+  \quad x\in\mathbb R^3\!\setminus\!\Gamma .
+\end{align}
+Then, the \emph{Maxwell single layer potential} is:
+\begin{equation}
+  \Psi_{\mathrm{SL}}^\kappa[{\mu}](x)
+  := \kappa\,\Psi_V^\kappa[{\mu}](x)
+     + \frac{1}{\kappa}\,\nabla_x \Psi_V^\kappa[\text{div}_\Gamma {\mu}](x),
+  \qquad x\in\mathbb R^3\!\setminus\!\Gamma ,
+  \label{eq:bh_maxwell_sl}
+\end{equation}
+and the \emph{Maxwell double layer potential}:
+\begin{equation}
+  \Psi_{\mathrm{DL}}^\kappa[{\mu}](x)
+  := \nabla_x \times \Psi_V^\kappa[{\mu}](x),
+  \qquad x\in\mathbb R^3\!\setminus\!\Gamma .
+  \label{eq:bh_maxwell_dl}
+\end{equation}
+Finally, we define the \emph{boundary integral operators} \cite[Sec. ~5]{buffa_hiptmair}:
+\begin{equation}
+  \mathcal{S}_k := \{\gamma_t\}_\Gamma \circ \Psi_{\mathrm{SL}}^{k}
+  \;=\; \{\gamma_N\}_\Gamma \circ \Psi_{\mathrm{DL}}^{k},
+  \qquad
+  \mathcal{C}_k := \{\gamma_t\}_\Gamma \circ \Psi_{\mathrm{DL}}^{k}
+  \;=\; \{\gamma_N\}_\Gamma \circ \Psi_{\mathrm{SL}}^{k}.
+\end{equation}
+\noindent
+where \(\{\gamma_t\}_\Gamma := \tfrac12(\gamma_t^{+}+\gamma_t^{-})\) and
+\(\{\gamma_N\}_\Gamma := \tfrac12(\gamma_N^{+}+\gamma_N^{-})\). And the jump relations \cite[Thm. ~7]{buffa_hiptmair}:
+\begin{equation}
+  [\gamma_t]_{\Gamma}\circ \Psi_{\mathrm{SL}}^{k}
+  = [\gamma_N]_{\Gamma}\circ \Psi_{\mathrm{DL}}^{k}
+  = 0,
+  \qquad
+  [\gamma_N]_{\Gamma}\circ \Psi_{\mathrm{SL}}^{k}
+  = [\gamma_t]_{\Gamma}\circ \Psi_{\mathrm{DL}}^{k}
+  = -\mathrm{Id}.
+\end{equation}
+%------------------------------------------------------------
+\subsection{Stratton–Chu Representation and \acrshort{EFIE}}
+\label{sec:stratton_chu}
+
+We  now seek a boundary representation for solutions of the exterior Maxwell problem. In free space ($k^2=\omega^2\mu\varepsilon$), any radiating solution of
+\[
+  \nabla\times\nabla\times\mathbf{E}-k^2\mathbf{E}=0
+  \quad\text{in }\mathbb{R}^3\setminus \bar{\Omega},
+\]
+admits the Stratton–Chu representation \cite[Thm. ~6]{buffa_hiptmair}:
+\begin{equation}
+ \mathbf{E}^i
+= \Psi_{\mathrm{DL}}^{\kappa}\!\bigl(\gamma_t^{-}\mathbf{E}^i\bigr)
+  + \Psi_{\mathrm{SL}}^{\kappa}\!\bigl(\gamma_{N}^{-}\mathbf{E}^i\bigr)
+\quad \text{in } \mathbf{H}(\mathrm{curl}^2,\Omega).
+  \label{eq:stratton_chu_ops}
+\end{equation}
+Apply the exterior tangential trace $\gamma_t^-$ to \Cref{eq:stratton_chu_ops} and use the jump relations
+\[
+  \gamma_t^\pm \Psi_{\mathrm{DL}}^{k} = \Bigl(\mp\tfrac12 \mathrm{Id} + \mathcal C_k\Bigr), 
+  \qquad
+  \gamma_t^\pm \Psi_{\mathrm{SL}}^{k} = \mathcal S_k ,
+\]
+to get
+\begin{equation}
+  \gamma_t^- \mathbf{E}^i
+  = \Bigl(-\tfrac12 \mathrm{Id} + \mathcal C_k\Bigr)\gamma_t^- \mathbf{E}^i
+    \;+\; \mathcal S_k\,\gamma_N^- \mathbf{E}^i.
+  \label{eq:trace_identity_k}
+\end{equation}
+Rearranging:
+\begin{equation}
+  \Bigl(\tfrac12 \mathrm{Id} + \mathcal C_k\Bigr)\gamma_t^- \mathbf{E}^i
+  \;=\; \mathcal S_k\,\gamma_N^- \mathbf{E}^i
+  \quad \text{on }\Gamma .
+  \label{eq:calderon_edge_k}
+\end{equation}
+We can now formulate the weak form of the direct \acrfull{EFIE}: Find $\lambda \in \mathbf H^{-1/2}_{\times}(\mathrm{div}_\Gamma,\Gamma)\ $ with $ \Lambda := \gamma_N^{+}\mathbf E$ 
+  \ \text{such that}\ 
+\begin{equation}
+  \big\langle \mathcal S_{k}\Lambda, \mu \big\rangle_{\tau,\Gamma}
+  = -\,\Big\langle \big(\tfrac12 \mathrm{Id} + \mathcal C_{k}\big)\big(\gamma_t^{+}\mathbf E^{\,i}\big), \mu \Big\rangle_{\tau,\Gamma}
+  \quad \forall\, \mu \in \mathbf H^{-1/2}_{\times}(\mathrm{div}_\Gamma,\Gamma).
+\end{equation}
+\\\\
+For a \acrshort{PEC} scatterer we will also use an equivalent \acrshort{EFIE}:
+\begin{equation}
+\begin{aligned}
+  \mathbf{n}(x)\times\mathbf{E}^i^i(x)
+  = i\omega\mu\,\mathbf{n}(x)\times\!\int_\Gamma G_k(x,y)\,\mathbf{J}(y)\,d\Gamma(y)
+    \\+\;\mathbf{n}(x)\times\!
+      \nabla_x\!\times\!\int_\Gamma G_k(x,y)\,\mathbf{J}(y)\,d\Gamma(y),
+  \label{eq:efie}
+  \end{aligned}
+\end{equation}
+ with $G_k(x,y)=\dfrac{e^{-ik|x-y|}}{4\pi|x-y|}$.This arises When pursuing the \acrshortpl{BIE} for \Cref{eq:form2}, and instead of \Cref{eq:vec_helmhotz}, one can identify $\mathbf{J}$ as  the tangential part of the total magnetic field, which equals the surface current distribution \cite{Nedelec2001}. For this reason, the density $\mathbf{J}$ is often referred as current, in this thesis we will follow this convention.
+\subsection{Weak form of the EFIE}
+\label{ssec:vector_weak}
+To be used with Galerkin method, we now look to rewrite the \acrshort{EFIE} in weak form. To do so, we multiply \eqref{eq:efie} by a test‐field $\mathbf{v}\in\mathbf{H}^{-1/2}(\mathrm{div},\Gamma)$, integrate over~$\Gamma$, and use the anti-symmetric duality pairing $\langle\cdot,\cdot\rangle_\Gamma$ to obtain:  
+Find $\mathbf{J}\in\mathbf{H}^{-1/2}(\mathrm{div},\Gamma)$ such that
+\begin{equation}
+  a(\mathbf{J},\mathbf{v})
+  = \ell(\mathbf{v})
+  \quad\forall\,\mathbf{v}\in\mathbf{H}^{-1/2}(\mathrm{div},\Gamma),
+  \label{eq:efie_weak}
+\end{equation}
+with the bilinear form and linear functional:
+\begin{align}
+  a(\mathbf{J},\mathbf{v})
+  &= i\omega\mu\,\bigl\langle G_k\,\mathbf{J},\,\mathbf{v}\bigr\rangle_\Gamma
+    \;+\;\bigl\langle \nabla_\Gamma\times G_k\,\mathbf{J},\,\mathbf{v}\bigr\rangle_\Gamma,
+  \label{eq:a_form}\\
+  \ell(\mathbf{v})
+  &= \bigl\langle \mathbf{n}\times\mathbf{E}^i,\,\mathbf{v}\bigr\rangle_\Gamma.
+  \label{eq:l_form}
+\end{align}
+This weak formulation can be discretised to solve the equation with the \acrshort{BEM}.
+\subsection{Discrete weak formulation}
+\label{ssec:vector_discrete}
+To finally use the \acrlong{BEM}, we now seek to discretise the equations with a finite number of basis functions. To do so, we must formulate the appropriate basis functions for the BEM formulation of the Maxwell equations. 
+As we use functions in the spaces $H^{-1/2}(\mathbf{curl}_{\Gamma}, \Gamma)$ and $H^{1/2}(\text{div}_{\Gamma}, \Gamma)$, we must define curl-conforming and divergence-conforming basis functions. 
+In particular we can use \acrfull{RT} or \acrfull{RWG} basis functions for the divergence-conforming basis functions and Nedelec (NC) or Scaled-Nedelec (SNC) basis functions for the curl-conforming basis functions \cite{Scroggs2017}. \acrshort{RWG} and \acrshort{SNC} basis functions are just scaled versions of the \acrshort{RT} and NC basis functions respectively. Finally, the \acrfull{BC} and \acrfull{RBC} basis functions are defined as in \cite{Buffa_Christiansen_2003}. The \acrshort{BC} basis functions form a subspace of the \acrshort{RT} basis function space that is quasi-orthogonal to the \acrshort{NC} basis function space \cite{Scroggs2017}. The \acrshort{RBC} basis functions are a rotated version of the BC basis functions and satisfy $\text{RBC}=\mathbf{n} \times \text{BC}$. Now, with these functions spaces, we can formulate a discrete weak form. Let $\{\mathbf{f}_n\}_{n=1}^N\subset\mathbf{H}^{-1/2}(\mathrm{div},\Gamma)$ be a basis of lowest‐order \acrshort{RWG} functions on a triangular mesh of~$\Gamma$ \cite{Rao1982}.  We seek the expansion
+\[
+  \mathbf{J}_h = \sum_{n=1}^N I_n\,\mathbf{f}_n,
+\]
+and enforce \eqref{eq:efie_weak} on each basis function $\mathbf{v}=\mathbf{f}_m$.  This yields the linear system
+\begin{equation}
+  \sum_{n=1}^N
+  I_n\;a(\mathbf{f}_n,\mathbf{f}_m)
+  = \ell(\mathbf{f}_m),
+  \quad m=1,\dots,N,
+  \label{eq:efie_linear_system}
+\end{equation}
+with matrix entries and right‐hand side
+\[
+  Z_{mn} = a(\mathbf{f}_n,\mathbf{f}_m),
+  \qquad
+  V_m    = \ell(\mathbf{f}_m).
+\]
+Solving $\mathbf{Z}\,\mathbf{I}=\mathbf{V}$ gives the discrete surface current coefficients $\{I_n\}$ needed to reconstruct the scattered field \cite{Harrington1993, Sauter2010}.
+% -----------------------------
+
+\subsection{Pocklington's Integral Equation}
+\label{subsec:poclkington}
+Pocklington's integral equation is a formulation for the scattering of an electric wave induced by a perfectly conducting thin wire. To derive the formulation, we first have to consider further assumptions beyond the time-harmonicity and the homogenous and isotropic medium:
+\begin{enumerate}
+    \item The radius of the wire $a$ is much smaller than the wavelength and the length of the wire, so $a \ll \lambda$, $a\ll L$.
+    \item The wire is approximated as a \textit{thin-wire}, implying:
+    \[
+  \lambda = 2\pi/k,
+    \]
+    where $k$ is the wavenumber, $\lambda$ the wavelength ensuring that:
+    \begin{itemize}
+      \item The current flows only along the wire axis (for now we will assume it is aligned with $z$–axis).
+      \item The field variation across the cross‐section is negligible on the surface (fields evaluated at $r=a$).
+    \end{itemize}
+\end{enumerate}
+Exploiting the linearity of the electric field, we can decompose it in scattered and incident field:
+\begin{equation}
+    \mathbf{E}_i + \mathbf{E}_s = \mathbf E.
+\end{equation}
+We assume the current distribution flows along the axis of the wire ($\mathbf J= \mathbf z J_z$ = I(z))
+from the thin wire assumption, the \acrshort{PEC} boundary condition imply that:
+\begin{equation}
+\label{eq:pec}
+    [\mathbf{E}_i + \mathbf{E}_s]_t=0,
+\end{equation}
+on the surface of the wire \cite{1614177}. We then recall \Cref{eq:vec_helmhotz}, and that we assume the current distribution flows along the axis of the wire ($\mathbf J= \mathbf z J_z = I(z)$) . Similarily, for the field, we use that the tangential field is aligned with the $z$-axis, and we write:
+\begin{equation}
+[\mathbf{E}_i]_t = E_z^i,
+\end{equation}
+\begin{equation}
+[\mathbf{E}_s]_t = E_z^s.
+\end{equation}
+We now take $z\in[L/2,L/2]$, being the coordinate along the wire. We then use Lorenz-gauge condition on the surface to write the field as:
+\begin{equation}
+\label{eq:field}
+    E_z(z) = -i\omega A_z(z) - \frac{\partial \phi_z(z)}{\partial z},
+\end{equation}
+In order to define the terms of \Cref{eq:field}, let us fist define the Green's function fundamental solution for the 3D Hemlholtz problem $G_k(z,z')$ for a thin wire, The function $G_k$ becomes:
+\begin{equation}
+    G_k(z,z') = \frac{e^{ikR(z,z')}}{4\pi R(z,z')}= \int_0^{2 \pi} \frac{e^{ik\sqrt{(z-z')^2+\varepsilon^2 4 \sin ^2(\varphi/2)}}}{4 \pi \sqrt{(z-z')^2+\varepsilon^2 4 \sin ^2(\varphi/2)} } d\varphi
+\end{equation}
+with $\varphi = \theta - \theta'$ being the angular variation across the cross-section \cite{Claeys2009}. As we assumed independence on the cross-section, we may approximate this form as:
+\begin{equation}
+    \int_0^{2 \pi} \frac{e^{ik\sqrt{(z-z')^2+\varepsilon^2 4 \sin ^2(\varphi/2)}}}{4 \pi \sqrt{(z-z')^2+\varepsilon^2 4 \sin ^2(\varphi/2)} } d\varphi \approx  \frac{e^{ik\sqrt{(z-z')^2+a^2}}}{4 \pi \sqrt{(z-z')^2+a^2}} = G_k(z,z') 
+\end{equation}
+which is the kernel for the Pocklington formulation for the scattering of a wire aligned along the $z$-axis. defining the axial component of the vector potential $\mathbf{A(r)}$ evaluated on the surface on the wire:
+\begin{equation}
+    A_z(z)= \mu \int_{-L/2}^{L/2} I_z(z')\,G_k(z,z')\,\mathrm{d}z',
+\end{equation}
+and the scalar potential:
+\begin{equation}
+    \phi_z (z) = -\frac{1}{i\omega\varepsilon} \nabla \cdot  \mathbf{A(r)}=-\frac{1}{i\omega\varepsilon} \frac{\partial A(z)}{\partial z},
+\end{equation}
+with $G_k(z,z')$ being the fundamental solution for the 3-D Helmholtz problem \cite{1614177}. We then impose the \acrshort{PEC} boundary condition in \Cref{eq:pec}, obtaining:
+\begin{equation}
+E_z^{i}(z)
++ \Bigl[-i\omega A_z(z)
+       + \frac{1}{i\omega\varepsilon}\,\frac{\partial^2A_z(z)}{\partial z^2}\Bigr]
+= 0 
+\end{equation}
+Which leads to: Find $I_z$ s.t.
+\begin{equation}
+\label{eq:pock}
+\int_{-L/2}^{L/2}
+\Bigl[\frac{\mathrm{d}^2}{\mathrm{d}z^2} + k^2\Bigr]
+\,G_k(z,z')\,I_z(z')\,\mathrm{d}z'
+=-\,i\omega\varepsilon\,E_z^{i}(z).
+\end{equation}
+This the Pocklington formulation for the scattering of thin wires\cite{Pocklington1897}.  This equation has been widely used to formulate scattering problems involving thin wires, see for example \cite{6257433} and \cite{Burke1981NEC2}. The well-posedness of this problem has been discussed in literature, with uniquess and existence results proven, for example in \cite{Jones1981}. The well-posedness of the problem for the Galerkin methods has been proven by \cite{Rynne2000}, which will allow us to formulate a weak form of the problem and use the \acrshort{BEM} to solve it. Therefore, we can denote the left-hand side of \autoref{eq:pock} by the operator $P$, such that:
+\begin{equation}
+    Pu = f
+\end{equation}
+with $u,f \in H^{-1/2}_0(\Omega)$, where $\Omega\subset\mathbb{R}^d$ is a bounded Lipschitz domain representing the wire. Then it is possible to find a Galerkin-type approximation to the solution of the problem, as discussed in \cite{Rynne2000}. This is:
+\begin{equation}
+   \langle Pu_h, \xi_h \rangle= \langle f, \xi_h \rangle \quad \forall \xi_h \in S_h
+\end{equation}
+with $(S_h)_{h\in\mathcal{H}}$ a family of finite-dimensional linear subspaces of $H^{-1/2}_0(\Omega)$ indexed by a mesh parameter $h\in\mathcal{H}\subset(0,\infty)$ with $h\downarrow0$ (i.e., $0$ is the only accumulation point). Let
+\[
+\Pi_h : H^{-1/2}_0(\Omega)\to S_h
+\]
+denote the $H^{-1/2}_0(\Omega)$-orthogonal projector (i.e., $(u-\Pi_h u,\xi_h)_{H^{-1/2}_0(\Omega)}=0$ for all $\xi_h\in S_h$), and assume that there exist constants $C>0$ and $\alpha>0$ such that
+\begin{equation}
+\|(\mathrm{Id}-\Pi_h)u\|_{H^{-1/2}_0(\Omega)} \le C\, h^{\alpha}\, \|u\|_{H^{-1/2}_0(\Omega)} \quad \forall u\in H^{-1/2}_0(\Omega).
+\end{equation}
+In particular, this implies $\Pi_h u \to u$ in $H^{-1/2}_0(\Omega)$ as $h\downarrow0$. Then, by \cite{Rynne01012000} we can state that the solution is well posed and that the error of the Galerkin approximation is bounded as follows:
+\begin{align}
+    \|u-u_h\|_{H^{-1/2}_0(\Omega)} &\leq C_{\varepsilon}\, h^{1/2 - \varepsilon}\, \|f\|_{L^2(\Omega)},\\
+    \|u-u_h\|_{L^2(\Omega)} &\leq C_{\varepsilon}\, h^{1 - 2 \varepsilon}\, \|f\|_{L^2(\Omega)}.
+\end{align}
+
+
+
+
+% \section{The Boundary Element Method}
+% \label{sec:bem}
+% Several numerical method for partial differential equations are based on Sobolev Spaces \cite{adams2003sobolev}. The Boundary Element Method (BEM) \cite{Hall1994} is no exception. 
+% Of particular importance for BEM are the trace spaces $H^{1/2}$ and $H^{-1/2}$, which are used to represent the field functions on the boundary of the domain of interest.
+
+% \subsection{Trace Spaces and Operators for the Boundary Element Method}
+% \subsubsection{Laplace Equation}
+% First, we analyse the case of the Laplace equation on a Lipschitz domain $\Omega$ with boundary $\Gamma = \partial \Omega$. The weak formulation of the Laplace equation is given by:
+% \begin{equation}
+%     \int_{\Omega} \nabla u \cdot \nabla v \, dx = \int_{\Omega} f v \, dx \quad \forall v \in H^1(\Omega)
+% \end{equation}
+% Then we have the solution $u \in H^1(\Omega)$. This weak form can be written with the help of the Green's function $G_k(x,y)$ as:
+% \begin{equation}
+%     \label{eq:green}
+%     u(x) = \int_{\Gamma} G_k(\mathbf{x,y}) \frac{\partial}{\partial \mathbf{n}} u(\mathbf{y}) \, d \Gamma (\mathbf{y})- \int_{\Gamma} \frac{\partial}{\partial \mathbf{n}}G_k(\mathbf{x,y})  u(\mathbf{y}) \, d \Gamma (\mathbf{y})
+% \end{equation}
+% The spaces where $u(\mathbf{y})$ and $\frac{\partial}{\partial \mathbf{n}} u(\mathbf{y})$ live on the boundaries can be defined in term of interpolation between Hilbert spaces \cite{Lions_Magenes_1972} \cite{adams2003sobolev}. The space $H^{1/2}(\Gamma)$ is defined as the space where the Dirichlet trace of $H^1(\Omega)$ functions live \cite{Showalter1979HilbertSM}. This is, if we define the operator $\gamma_0$ that maps functions in $H^1(\Omega)$ to their boundary values:
+% \begin{equation}
+%     H^{1/2}(\Gamma) = \gamma_0(H^1(\Omega)) 
+% \end{equation} 
+% With the operator $\gamma_0$ being continuos and surjective. In terms of regularity the space is between $L^2(\Gamma)$ and $H^1(\Gamma)$:
+% \begin{equation}
+%     H^{1/2}(\Gamma) = \big[L^2(\Gamma), H^1(\Gamma)\big]_{1/2}
+% \end{equation}
+% it is also possible to define the dual space $H^{-1/2}(\Gamma)$ as the space of functionals that act on $H^{1/2}(\Gamma)$:
+% \begin{equation}
+%    ||\varphi||_{H^{-1/2}(\Gamma)} = \sup_{\substack{v \in H^{1/2}(\Gamma)\backslash\{0\}}} \frac{|<\varphi,v>_{L^2(\Gamma)}|}{||v||_{H^{-1/2}(\Gamma)}}
+% \end{equation}
+% This space will be used to define the Neumann boundary data in the BEM formulation, with the operator $\gamma_1$ defined as:
+% \begin{equation}
+%     \gamma_1 u := \frac{\partial u_{\Gamma}}{\partial \mathbf{n}} \quad \in C^{\infty}(\Omega)
+% \end{equation}
+% where $\mathbf{n}$ is the outward normal to the boundary $\Gamma$. Similarly to the , we have the operator $\gamma_1$ being continous and surjective. 
+% Thanks to the relation in  \autoref{eq:green}, the solution of the Laplace equation can be written with the following representation formula:
+% \begin{equation}
+%     u = \mathcal{V}(\gamma_1 u) - \mathcal{K}(\gamma_0 u)	
+% \end{equation}
+% with $\mathcal{V}$ and $\mathcal{K}$ being the single and double layer potential operators respectively defined as in the BEMPP library \cite{Smigaj_Betcke_Arridge_Phillips_Schweiger_2015}.
+% Taking traces, we obtain:
+% \begin{equation}
+%     \begin{aligned}
+%         \gamma_0 u &= \gamma_0 \mathcal{V}(\gamma_1 u) - \gamma_0 \mathcal{K}(\gamma_0 u) = \text{V} - \text{K} \\
+%         \gamma_1 u &= \gamma_1 \mathcal{V}(\gamma_1 u) - \gamma_1 \mathcal{K}(\gamma_0 u) = \text{W} - \text{K'}  \\
+%     \end{aligned}
+% \end{equation}
+% With the operators defined as in the BEMPP book \cite{bempp2020} and shown in \autoref{tab:operator_names}. Note that in this case we ignore the forcing term, as its successive inclusion is an easy task.
+% This representation is the basis for the BEM formulation for the Laplace equation.
+% \begin{table}
+%     \centering
+%     \begin{tabular}{| c | c | c |}
+%         \hline
+%         Operator & Name & Matrix Entry\\
+%         \hline
+%         V & Single Layer Operator & $\int_{\Gamma}\int_{\Gamma}G_k(\mathbf{x, y})\phi_j(\mathbf{y})\psi(\mathbf{x})d\mathbf{y}d \mathbf{x}$ \\
+%         K & Double Layer Operator & $\int_{\Gamma}\int_{\Gamma} \frac{\partial G_k(\mathbf{x, y})}{\partial \mathbf{n(y)} }\phi_j(\mathbf{y})\psi(\mathbf{x})d\mathbf{y}d \mathbf{x}$ \\
+%         K' & Adjoint Double Layer Operator & $\int_{\Gamma}\int_{\Gamma} \frac{\partial G_k(\mathbf{x, y})}{\partial \mathbf{n(x)} }\phi_j(\mathbf{y})\psi(\mathbf{x})d\mathbf{y}d \mathbf{x}$ \\
+%         W & Hypersingular Operator &- $\int_{\Gamma}\int_{\Gamma} \frac{\partial^2 G_k(\mathbf{x, y})}{\partial \mathbf{n(y)} \partial \mathbf{n(x)}}\phi_j(\mathbf{y})\psi(\mathbf{x})d\mathbf{y}d \mathbf{x}$\\
+%         \hline
+%     \end{tabular}
+%     \caption{Boundary operators used for the BEM formulation of the Laplace equation.}
+%     \label{tab:operator_names}
+% \end{table}
+% \subsubsection{Maxwell's Equations}
+% We now consider Lipschitz domain $\Omega \in \mathbb{R}$ with boundary $\Gamma = \partial \Omega$. We denote the complement of $\Omega$ as $\Omega^c$. 
+% The Maxwell equations are given by:
+% \begin{equation}
+%     \begin{aligned}
+%         \nabla \times \mathbf{E} &= -i \omega \mu \mathbf{H} \\
+%         \nabla \times \mathbf{H} &= i \omega \varepsilon \mathbf{E}
+%     \end{aligned}
+% \end{equation}
+% on both $\Omega$ and $\Omega^c$. We may simplify it by defining $k = \omega \sqrt{\mu \varepsilon}$ obtaining the curl-curl form:
+% \begin{equation}
+%     \begin{aligned}
+%         \nabla \times \nabla \times \mathbf{E} - k^2 \mathbf{E} = 0 \quad \text{in} \, \Omega \\
+%         \mathbf{n} \times \mathbf{E} = 0 \quad \text{on} \, \Gamma
+%     \end{aligned}
+% \end{equation}
+% We look for $\mathbf{E} \in H_{\text{loc}}(\mathbf{curl}^2, \Omega)$. By applying integration by parts and Green's theorem, we obtain \cite{buffa_hiptmair}: 
+% \begin{equation}
+%     \begin{aligned}
+%         \int_{\Omega} \mathbf{E} \cdot (\nabla \times  \mathbf{v}) - (\nabla \times \mathbf{E}) \cdot \mathbf{v}  &= \int_{\Gamma}(\gamma_{\mathbf{t}} \mathbf{E}) \cdot \gamma_N \mathbf{v} \\
+%         &=\int_\Gamma (\mathbf{n} \times \gamma_{\mathbf{t}} \mathbf{E}) \cdot \gamma_{\mathbf{t}}\mathbf{v} 
+%     \end{aligned}
+% \end{equation}
+% These formulae imply the definition of the mappings $\gamma_{\mathbf{t}}$ and $\gamma_{N}$ \cite{buffa_hiptmair} \cite{Scroggs2017}:
+% \begin{equation}
+%     \gamma_{\mathbf{t}} \mathbf{u} =  (\mathbf{n} \times \mathbf{u})_{\Gamma}
+% \end{equation}
+% \begin{equation}
+%     \gamma_{N} \mathbf{u} = \mathbf{n} \times (\mathbf{n} \times \mathbf{u})_{\Gamma}
+% \end{equation}
+% for the well-posedness of the boundary integral equation, we must define the spaces where these operators
+% are continous and surjective.  We know that $\gamma_{\mathbf{t}}$ is continuous and surjective in the space $H^{-1/2}(\text{div}_{\Gamma}, \Gamma)$ \cite{Nedelec2001} \cite{Buffa_Christiansen_2003}. The space is defined as such:
+% \begin{equation}
+%     H^{-1/2}(\text{div}_{\Gamma}, \Gamma) := \{ \varphi \in H^{-1/2}(\Gamma) \, | \, \text{div} \varphi \in H^{-1/2}(\Gamma) \}
+% \end{equation}
+% And the operator $\gamma_{N}$ is continous and surjective in the space $H^{-1/2}(\mathbf{curl}_{\Gamma}, \Gamma)$ defined as:
+% \begin{equation}
+%     H^{-1/2}(\mathbf{curl}_{\Gamma}, \Gamma) := \{ \mathbf{n} \times \mathbf{\varphi} \in H^{-1/2}(\Gamma) \, | \, \varphi \in H^{-1/2}(\text{div}_{\Gamma}, \Gamma) \}
+% \end{equation}
+% note that:
+% \begin{equation}
+%     \mathbf{n} \times ( H^{-1/2}(\text{div}_{\Gamma}, \Gamma)) = H^{-1/2}(\mathbf{curl}_{\Gamma}, \Gamma)
+% \end{equation}
+% This two spaces form a standard $L^2$ duality pairing \cite{Scroggs2017}. This duality pairing is used in the BEM formulation to obtain the weak form of the Maxwell equations. 
+% While the space $H^{1/2}(\text{div}_{\Gamma}, \Gamma)$ is also its own dual with respect to the antisymmetric inner product:
+% \begin{equation}
+%     \langle \mathbf{a}, \mathbf{b}\rangle_{\tau} = \int_{\Gamma} \mathbf{a} \cdot  (\mathbf{n} \times \mathbf{b})
+% \end{equation}
+% in BEMPP the implementation with regard to the $L^2$ duality pairing is used to precondition the system, while the antisymmetric form is used to assemble the operators that will be defined in the following section \cite{buffa_hiptmair} \cite{Scroggs2017}
+% We must now formulate the appropriate basis functions for the BEM formulation of the Maxwell equations. 
+% As we use functions in the spaces $H^{-1/2}(\mathbf{curl}_{\Gamma}, \Gamma)$ and $H^{1/2}(\text{div}_{\Gamma}, \Gamma)$, we must define curl-conforming and divergence-conforming basis functions. 
+% In particular BEMPP uses Raviart-Thomas (RT) or Rao-Wilton-Glisson (RWG) basis functions for the divergence-conforming basis functions and Nedelec (NC) or Scaled-Nedelec (SNC) basis functions for the curl-conforming basis functions \cite{Scroggs2017}.
+% RWG and SNC basis functions are just scaled versions of the RT and NC basis functions respectively.
+% BEMPP finally defines the Buffa-Christiansen (BC) and Rotated Buffa-Christiansen (RBC) basis functions as in \cite{Buffa_Christiansen_2003}. The BC basis functions form a subspace of the RT basis function space that is quasi-orthogonal to thr NC basis function space \cite{Scroggs2017}. The RBC basis functions are a rotated version of the BC basis functions and satisfy $\text{RBC}=\mathbf{n} \times \text{BC}$.
+% The last step needed before defining the potential operators, is to define the jump:
+% \begin{equation}
+%     [ \gamma ] = \gamma^+ - \gamma^-
+% \end{equation}
+% and the average:
+% \begin{equation}
+%     \{ \gamma \} = \frac{1}{2}(\gamma^+ + \gamma^-)
+% \end{equation}
+% of the the tangential and Neumann traces \cite{Scroggs2017}. Here the superscripts $+$ and $-$ denote the traces from the exterior and interior of the scattering surface.
+% \subsection{BEMPP Operators for the Maxwell Equations}
+% BEMPP uses a representation formula for the solution of the Maxwell equations \cite{Scroggs2017}.
+% \begin{equation}
+%     \mathbf{E} = -\mathcal{H}([\gamma_{t}] \mathbf{E}) - \mathcal{E}([\gamma_{\mathbf{t}}] \mathbf{E})
+% \end{equation}
+% with $\textbf{E}\in H_{loc}(\mathbf{curl}^2,\Omega)$. This is the Stratton-Chu representation formula. The electric and magnetic potential operators $\mathcal{E}$ and $\mathcal{H}$ defined as in \cite{Scroggs2017} and reported in \autoref{tab:operator_names_max}, in this case, $G$ is the Green's function for the three-dimensional Helmholtz problem. The proof of the well-posedness of the above representation is given in \cite{buffa_hiptmair}.
+% \begin{table}
+%     \centering
+%     \begin{tabular}{| c | c |}
+%         \hline
+%         Operator & Operator Value\\
+%         \hline
+%         $\mathcal{E}(\mathbf{p})(\mathbf{x})$ & $ik\int_{\Gamma}\mathbf{p(y)}G_k(\mathbf{x, y})d\mathbf{y} - \frac{1}{ik}\nabla_{\mathbf{x}}\int_{\Gamma}\text{div}_{\Gamma}G_k(\mathbf{x, y})d\mathbf{y}$ \\
+%         $\mathcal{H}(\mathbf{p})(\mathbf{x})$  & $\mathbf{curl}_{x}\int_{\Gamma}\mathbf{p(y)}G_k(\mathbf{x, y})d\mathbf{y}$ \\
+%         \hline
+%     \end{tabular}
+%     \caption{Boundary operators used for the BEM formulation of the Maxwell equations.}
+%     \label{tab:operator_names_max}
+% \end{table}
+% From the potential operators, the electric and magnetic field operators can be defined as:
+% \begin{equation}
+%     \text{E} := \{ \gamma_{\mathbf{t}} \} \mathcal{E}, \quad \text{H} = \{ \gamma_{\mathbf{t}} \} \mathcal{H}
+% \end{equation}
+% We can then form the multitrace operator :
+% \begin{equation}
+%     \text{A} := \begin{bmatrix}
+%         \text{H} & \text{E} \\
+%         -\text{E} & \text{H}
+%     \end{bmatrix}
+% \end{equation}
+% and the Calderon projector \cite{Buffa_Hiptmair_Petersdorff_Schwab_2003}:
+% \begin{equation}
+%     \mathcal{C}^+ := \frac{1}{2}I -\text{A}
+% \end{equation}
+% Since the BEM generates a dense system of equation, this operator is fundamental for its the preconditioning  \cite{Scroggs2017}.
+
+\section{\acrlong{BEMPP}}
+\label{sec:bempp}
+The \acrshort{BEMPP} is an open source Python Package intended to solve a wide variety of physical problems 
+
+The Boundary Element Method Python Package (BEMPP) provides a streamlined pipeline to solve boundary integral formulations of electromagnetics and other PDEs. A typical BEMPP workflow consists of the following stages:
+
+\begin{enumerate}
+  \item \textbf{Geometry definition:} Import or create the surface mesh representing the scattering object or boundary.
+  \item \textbf{Function space and basis selection:} Choose suitable boundary function spaces (e.g., Rao--Wilton--Glisson basis functions) for trial and test spaces.
+  \item \textbf{Boundary operator assembly:} Construct discrete boundary integral operators (e.g., single layer, double-layer operators) using the chosen basis functions.
+  \item \textbf{Linear system solution:} Solve the resulting dense linear system (often via fast solvers or hierarchical matrices).
+  \item \textbf{Post-processing:} Evaluate field quantities at points of interest, compute far-field patterns, or extract scattering parameters.
+\end{enumerate}
+
+
+
+
+
+\begin{figure}[ht]
+\centering
+%%% You may replace this with a TikZ diagram illustrating the following flow:
+%%% Geometry $\to$ Function space $\to$ Operator assembly $\to$ Solve $\to$ Post-process
+\begin{tikzpicture}[node distance=3cm, auto, >=latex]
+% Nodes with uniform width and split colored boxes
+\node[draw, rectangle split, rectangle split parts=2, rectangle split part fill={gray!20,white}, text width=4cm, align=center] (mesh) {\textbf{Gmsh mesh}\nodepart{second}\textit{Import or generate mesh}};
+\node[draw, rectangle split, rectangle split parts=2, rectangle split part fill={gray!20,white}, text width=4cm, align=center, below of=mesh] (grid) {\textbf{Grid}\nodepart{second}\textit{Convert the mesh to a \acrshort{BEMPP} grid object}};
+\node[draw, rectangle split, rectangle split parts=2, rectangle split part fill={gray!20,white}, text width=4cm, align=center, below of=grid] (space) {\textbf{Space}\nodepart{second}\textit{Define the Trial/test spaces on the surface}};
+\node[draw, rectangle split, rectangle split parts=2, rectangle split part fill={gray!20,white}, text width=4cm, align=center, left of=space, xshift=-3cm] (comp) {\textbf{Function space}\nodepart{second}\textit{Choose compatible basis function spaces}};
+\node[draw, rectangle split, rectangle split parts=2, rectangle split part fill={gray!20,white}, text width=4cm, align=center, below of=space] (op) {\textbf{Boundary operator}\nodepart{second}\textit{Assemble matrices}};
+\node[draw, rectangle split, rectangle split parts=2, rectangle split part fill={gray!20,white}, text width=4cm, align=center, right of=op, xshift=3cm] (gf) {\textbf{Grid function}\nodepart{second}\textit{Define RHS}};
+\node[draw, rectangle split, rectangle split parts=2, rectangle split part fill={gray!20,white}, text width=4cm, align=center, below of=op] (ls) {\textbf{Linear system}\nodepart{second}\textit{Solve equations}};
+\node[draw, rectangle split, rectangle split parts=2, rectangle split part fill={gray!20,white}, text width=4cm, align=center, below of=ls] (bs) {\textbf{Boundary solution}\nodepart{second}\textit{Reconstruct densities}};
+\node[draw, rectangle split, rectangle split parts=2, rectangle split part fill={gray!20,white}, text width=4cm, align=center, below of=bs] (pot) {\textbf{Potential operator}\nodepart{second}\textit{Evaluate potential fields}};
+
+% Arrows connecting nodes
+\draw[->] (mesh) -- (grid);
+\draw[->] (grid) -- (space);
+\draw[->] (space) -- (op);
+\draw[->] (op) -- (ls);
+\draw[->] (ls) -- (bs);
+\draw[->] (bs) -- (pot);
+\draw[->] (comp) -- (space);
+\draw[->] (space) -- (gf);
+\draw[->] (gf) -- (ls);
+\end{tikzpicture}
+\caption{High-level flow diagram of the BEMPP solution pipeline.}
+\label{fig:bempp_flow}
+\end{figure}
+
+
+The diagram in \Cref{fig:bempp_flow} outlines the core modules of BEMPP. In subsequent subsections, we discuss each step in more detail, highlighting available APIs and customization options within the \acrshort{BEMPP} framework.
+
+\noindent
+\acrshort{BEMPP} is an open-source Python library for the solution of boundary integral equations arising in electrostatics, acoustics, elastodynamics, and time-harmonic electromagnetic scattering problems \cite{Smigaj_Betcke_Arridge_Phillips_Schweiger_2015}.  Its design includes a high-level operator algebra, allowing users to formulate complex product operators—such as Calderón and mass-matrix preconditioners—with minimal input for \cite{Scroggs2017}.
+As a boundary element platform, \acrshort{BEMPP} is suitable canonical scattering configurations (e.g.\ plane‐wave scattering by spheres, plates, or composite surfaces) and transmission problems \cite{Smigaj_Betcke_Arridge_Phillips_Schweiger_2015}.  The library supports both single- and double-layer operators for Laplace, Helmholtz, and Maxwell equations, making it straightforward to set up direct and indirect formulations for surface scattering.
+Key capabilities include a comprehensive Python API for operator as assembly and solution and seamless integration with external mesh generators (e.g.\ Gmsh). \acrshort{BEMPP} relies on Numba for \acrfull{JIT} compilation and parallelization. Recently support for GPU acceleration via PyOpenCL was developed \cite{9444786}. 
+\acrshort{BEMPP}’s function space module implements standard boundary bases (Rao–Wilton–Glisson, Buffa–Christiansen, higher-order) on triangular surface meshes imported from Gmsh or VTK formats \cite{Scroggs2017}.  Users may refine meshes, define trial/test spaces, and project incident fields to form the right-hand side grid functions in just a few lines of code.
+
+\subsection{Scope of the thin-wire extension}
+
+While \acrshort{BEMPP} excels for surface scattering, it currently lacks built-in formulations for slender or one-dimensional wire geometries.  In this work, we extend the \acrshort{BEMPP} framework to handle thin-wire electromagnetic scattering by:
+\begin{itemize}
+  \item \textbf{Custom mesh adaptation:} Generating and refining 1D wire meshes compatible with \acrshort{BEMPP}’s grid API.
+  \item \textbf{Extension of function spaces:} Extending the \acrshort{RWG} basis functions  to capture current singularities along thin conductors, i.e. include basis functions for 1D manifolds.
+  \item \textbf{Kernel implementation:} Writing new boundary integral kernels for wire Green’s functions and testing them within \acrshort{BEMPP}’s operator algebra.
+\end{itemize}
+
+These extensions will enable accurate and efficient simulation of wire antenna problems within the familiar \acrshort{BEMPP} environment.
+
+
+\section{Summary}
+\label{sec:background_summary}
+In this chapter, we gave the foundational background needed to extend \acrshort{BEMPP} to accomodate a formulation for the electromagnetic scattering of thin wires. We started by introducing \acrlong{BIP} and how they relate to the respective \acrlong{BVP}, giving a scalar example in the Laplace equation. Then, we have introduced the foundational theory and computational framework for time‐harmonic electromagnetic scattering in free space, we derived the vector Helmholtz equation from the Maxwell equation and gave a \acrshort{BIP} for the problem.  After that, we gave a weak and a discrete-weak form for the problem that can be used to solve it using the \acrlong{BEM}. To follow, we derived the Pocklington formulation for thin wires.   We then presented the \acrshort{BEMPP} library, outlining its user‐friendly Python API for mesh import (e.g.\ via Gmsh), function space construction, operator assembly, and fast solver integration (dense LU, \(\mathcal{H}\)-matrices, FMM, GPU acceleration).  Finally, we motivated our extension to thin‐wire geometries—currently unsupported in \acrshort{BEMPP}—and sketched our planned developments in mesh adaptation, specialized basis functions, and custom wire‐kernel implementations.  Together, these developments will enable accurate and efficient boundary‐element modelling of slender conductors within the \acrshort{BEMPP} ecosystem.  
+
+
+
+
+
+
+
+
+
+
+\cleardoublepage

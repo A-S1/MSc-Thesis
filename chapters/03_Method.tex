@@ -1,0 +1,661 @@
+\label{ch:methods}
+
+In this chapter, a comprehensive overview of the research method used in thesis project will be provided. \Cref{sec:researchProcess} gives a brief overview the steps taken during the research
+process. Then, in \Cref{sec:prework} we focus on the preliminary adaptation work needed to make the implementation of the core algorithms of the project possible. In \Cref{sec:bopimp} we describe the implementation of the boundary operator, focussing separately on the regular (\Cref{subsec:regular}) and singular (\Cref{subsec:singular}) parts of the assembler. The testing, verification, and validation strategy will be described in \cref{sec:v&v}.
+
+\section{Research Process}
+\label{sec:researchProcess}
+The research process consisted in researching, implementing, and testing a \acrshort{BEM} algorithm for a thin-wire antenna. A schematic overview of the process is given in \Cref{fig:research_workflow}.
+
+
+\begin{figure}
+  \centering
+  \begin{tikzpicture}[>=latex]
+    %% Column headers (stay at y=0)
+    \node[font=\bfseries] (Rhdr) at (0,0)        {Research};
+    \node[font=\bfseries] (Ihdr) at (\SecondC,0) {Implementation};
+    \node[font=\bfseries] (Thdr) at (\ThirdC,0)  {Testing};
+
+    %% Vertical offset for all boxes
+    \def\yoff{-20mm}
+    
+
+    %% Research column
+    \node[draw, rectangle, fill=yellow!20,
+          text width=\ColW, align=center] (lit)
+          at (0,\yoff) {Literature review};
+    \node[draw, rectangle, fill=yellow!30,
+          text width=\ColW, align=center, below=6mm of lit] (sing)
+          {Research singularity handling};
+    \draw[->] (lit) -- (sing);
+    % Macro-area title inside dashed box
+    \node[font=\bfseries] at ($(lit.north)+(0,4mm)$) {};
+
+    %% Implementation – API group
+    \node[text width=\ColW, align=center] (ap)
+        at (\SecondC,\yoff) {\textbf{API}}; 
+    \node[draw, rectangle, fill=green!40,
+          text width=\ColW, align=center, below=2mm of ap] (api)
+           {Implement geometric interface};
+    \node[draw, rectangle, fill=green!40,
+          text width=\ColW, align=center, below=6mm of api] (fs)
+          {Implement function space};
+    \node[draw, rectangle, fill=green!40,
+          text width=\ColW, align=center, below=6mm of fs] (op)
+          {Implement operators API};
+    \draw[->] (api) -- (fs);
+    \draw[->] (fs) -- (op);
+    \node[draw, thick, rounded corners, fit=(ap)(op), inner sep=6pt] (api_grp) {};
+    % Title inside API box
+
+
+    %% Implementation – Kernel group
+    \node[text width=\ColW, align=center, below = 12mm of op] (kr)
+         {\textbf{Kernel}}; 
+    \node[draw, rectangle, fill=green!40,
+          text width=\ColW, align=center, below=2mm of kr] (rba)
+          {Implement regular boundary assembler};
+    \node[draw, rectangle, fill=green!40,
+          text width=\ColW, align=center, below=6mm of rba] (sba)
+          {Implement singular boundary assembler};
+    \node[draw, rectangle, fill=green!40,
+          text width=\ColW, align=center, below=6mm of sba] (pa)
+          {Implement potential assembler};
+    \draw[->] (rba) -- (sba);
+    \draw[->] (sba)-- (pa);
+    \node[draw, thick, rounded corners, fit=(kr)(pa), inner sep=6pt] (ker_grp) {};
+    % Title inside Kernel box
+    \draw[->] (api_grp)--(ker_grp)
+
+    \coordinate[left=27mm of sba] (gha);
+
+    \draw[->] (sing) -- (gha) -- (sba);
+
+    %% Testing – Verification group
+    \node[text width=\ColW, align=center] (vf)
+        at (\ThirdC,\yoff) {\textbf{Verification}}; 
+    \node[draw, rectangle, fill=red!40,
+          text width=\ColW, align=center, below = 2mm of vf] (vg)
+           {Verify grid interface};
+    \node[draw, rectangle, fill=red!40,
+          text width=\ColW, align=center, below=6mm of vg] (vs)
+          {Verify structures};
+    \node[draw, rectangle, fill=red!40,
+          text width=\ColW, align=center, below=6mm of vs] (vr)
+          {Verify regular assembler};
+    \node[draw, rectangle, fill=red!40,
+          text width=\ColW, align=center, below=6mm of vr] (vsing)
+          {Verify singular assembler};
+    \draw[->] (vg) -- (vs);
+    \draw[->] (vs) -- (vr);
+    \draw[->] (vr) -- (vsing);
+    \node[draw, thick, rounded corners, fit=(vf)(vsing), inner sep=6pt] (ver_grp) {};
+
+    
+
+    %% Testing – Validation group
+    \node[text width=\ColW, align=center, below = 12mm of vsing] (vl)
+        {\textbf{Validation}}; 
+    \node[draw, rectangle, fill=red!40,
+          text width=\ColW, align=center, below= 2mm of vl] (vc)
+          {Validate current distribution};
+    \node[draw, rectangle, fill=red!40,
+          text width=\ColW, align=center, below=6mm of vc] (vp)
+          {Validate potential field};
+    \draw[->] (vc) -- (vp);
+    \node[draw, thick, rounded corners, fit=(vl)(vp), inner sep=6pt] (val_grp) {};
+    
+    \draw[->] (ver_grp)--(val_grp);
+
+    \coordinate[left=6mm of vs] (ghb);
+    \coordinate[below=8mm of ghb] (ghe);
+    \coordinate[below=25mm of ghb] (ghf);
+    
+    
+    \coordinate[above=12mm of ghb] (ghc);
+    \coordinate[left=6mm of vg] (ghd);
+
+    \coordinate[left=5mm of vr] (ghg);
+    \coordinate[right=7mm of rba](ghi);
+
+    \coordinate[left=5mm of vsing] (ghl);
+    \coordinate[right=7mm of sba](ghm);   
+
+    \coordinate[below = of vp, right= of pa, xshift=19.5mm] (ghn);
+
+    \draw[->] (api)--(ghc)--(ghd)--(vg);
+    \draw[->] (fs)--(ghe)--(ghb)--(vs);
+    \draw[->] (op)--(ghf)--(ghb)--(vs);
+    \draw[->] (rba)--(ghi)--(ghg)--(vr);
+    \draw[->] (sba)--(ghm)--(ghl)--(vsing);
+    \draw[->] (pa)--(ghn)--(vp);
+
+
+
+    % Surrounding dashed macro‐areas
+    \begin{scope}[on background layer]
+      \node[draw,dashed,rounded corners,inner sep=6pt,fit=(lit)(sing)] {};
+      \node[draw,dashed,rounded corners,inner sep=6pt,fit=(api_grp)(ker_grp)] {};
+      \node[draw,dashed,rounded corners,inner sep=6pt,fit=(ver_grp)(val_grp)] {};
+    \end{scope}
+   
+  \end{tikzpicture}
+  \caption{Research process workflow for the whole project.}
+  \label{fig:research_workflow}
+\end{figure}
+
+
+
+
+% \section{Research Paradigm}
+% \label{sec:researchParadigm}
+% \sweExpl{Undersökningsparadigm\\
+% Exempelvis\\
+% Positivistisk (vad/hur fungerar det?) kvalitativ fallstudie med en deduktivt (förbestämd) vald ansats och ett induktivt(efterhand uppstår dataområden och data) insamlade av data och erfarenheter.}
+
+\section{Preliminary Work}
+\label{sec:prework}
+To begin implementing the required operators, a long preliminary work was required to ensure that \acrshort{BEMPP} was compatible with the discretization of wires as segments, as the package was mostly developed to work with grids defined on surfaces. This work consisted in adapting:
+\begin{itemize}
+    \item Grid import from Gmesh and internal definition.
+    \item Function Space definition on wires, changing the definition of the degrees of freedom to accommodate line elements.
+    \item Grid Function definition on wires. 
+    \item Operator interface, this include selecting the correct integration rule and splitting between the regular and singular part of the assembler appropriately.
+\end{itemize}
+
+
+\section{Implementation of Boundary Operator Kernel}
+\label{sec:bopimp}
+The core part of this project consisted in implementing the boundary operator for the thin wire formulation. In \Cref{subsec:atw}, the algorithm for the \acrshort{BEM} of an arbitrary shaped thin wire is given. Then, more details about the regular (\Cref{subsec:regular}) and singular (\Cref{subsec:regular}) parts of the assembler are given. The assembler is divided in a "regular" and a "singular" part due to the integration of the kernel. Indeed, when integrating on overlapping functions $R\rightarrow0$, $R$ being the difference between test and trial point. Therefore, in such cases, standard quadrature may fail. That is why the integration of those sections is treated differently.
+\subsection{Thin Wires of Arbitrary Shape}
+\label{subsec:atw}
+
+To implement the boundary operator kernel, we recall \Cref{eq:pock_z}, Pocklington’s equation along the $z$–axis:
+\begin{equation}
+  \biggl(\frac{\mathrm{d}^2}{\mathrm{d}z^2}+k^2\biggr)
+  \int_{-L/2}^{L/2}G_k(z,z')\,I(z')\,\mathrm{d}z'
+  = i\omega\mu\,E_z^i(z),
+  \quad -\tfrac L2\le z\le\tfrac L2,
+  \label{eq:pock_z}
+\end{equation}
+with $G_k(z, z')$ being the Green's function kernel:
+\[
+  G_k(z,z')
+  = \frac{e^{\,ik\sqrt{(z-z')^2+a^2}}}{4\pi\sqrt{(z-z')^2+a^2}}.
+\]
+Now, since we need to handle a wire of arbitrary  shape $\mathbf r(s)$, $s\in[0,L]$, we write the \emph{vector} current:
+\begin{equation}
+  \mathbf J\bigl(\mathbf r(s)\bigr)
+  = I(s)\,\mathbf t\bigl(\mathbf r(s)\bigr),
+  \label{eq:current_vec}
+\end{equation}
+where $\mathbf{t(r)}$ is the unit tangent aligned to the axis of the wire. Substituting into \Cref{eq:efie} on a \acrshort{PEC} scatterer we obtain the \acrshort{EFIE} for an \acrfull{ATW}:
+\begin{equation}
+  - \frac{i}{\omega \mu}\,\bigl[\mathbf{t(r)}\cdot \mathbf E^i(\mathbf r)\bigr]
+=
+\Bigl[1 + \frac{1}{k^2}\,\nabla\nabla\!\cdot\Bigr]
+\int_{L} I(\mathbf r')\,\mathbf{t(r')}\,G_k(\mathbf r,\mathbf r')\,\mathrm d r' \,.
+  \label{eq:efie_awv}
+\end{equation}
+where $G_k(\mathbf r,\mathbf r')=\frac{e^{ikR}}{4\pi R}$, $R = \sqrt{\mathbf{(r-r)}^2 -a^2}$.
+We can now approximate the current as a linear combination of $N$ vector basis functions:
+\begin{equation}
+  \mathbf J(\mathbf r)
+  = \sum_{m=1}^N I_m\,\mathbf f_m(\mathbf r),
+  \qquad
+  \mathbf f_m\bigl(\mathbf r(s)\bigr)
+  = \mathbf t\bigl(\mathbf r(s)\bigr)\,f_m(s),
+  \label{eq:awm_basis}
+\end{equation}
+With $f_m$ being a set of scalar basis functions. W then substitute \Cref{eq:awm_basis} into \Cref{eq:efie_awv} to obtain: 
+\begin{equation}
+\frac{i}{\omega\mu}\,\bigl[\mathbf{t}(\mathbf r)\cdot\mathbf E^i(\mathbf r)\bigr]
+=
+\Bigl[1 + \tfrac{1}{k^2}\,\nabla\nabla\!\cdot\Bigr]
+\sum_{n=1}^{N} a_n
+\int_{f_n} \mathbf{t}(\mathbf r')\,G\bigl(\mathbf r,\mathbf r'\bigr)\,\mathrm d r'\,.
+\end{equation}
+Finally, it is possible to apply a Galerkin scheme—testing \Cref{eq:efie_awv} with $N$ \acrshort{PWL} testing functions $\mathbf f_m$. Thus, we obtain a matrix $Z$ with entries:
+\begin{equation}
+  \begin{aligned}
+z_{mn} 
+&= \int_{f_m}\mathbf f_m(\mathbf r)\;\cdot\;\Biggl[\int_{f_n}G_k(\mathbf r,\mathbf r')\,\mathbf f_n(\mathbf r')\,\mathrm d r'\Biggr]\;\mathrm d r \\
+&\quad + \frac{1}{k^2}
+\int_{f_m}\mathbf f_m(\mathbf r)\;\cdot\;\Biggl[\nabla\nabla\!\cdot\!
+\int_{f_n}G_k(\mathbf r,\mathbf r')\,\mathbf f_n(\mathbf r')\,\mathrm d r'\Biggr]\;\mathrm d r
+\end{aligned} 
+\label{eq:zmn}
+\end{equation}
+and an excitation vector $b$ with entries:
+\begin{equation}
+  b_m
+  = i\omega\mu
+    \int_{\mathbf{f}}
+      \mathbf f_m(\mathbf r(s))\;\cdot\;\mathbf E^i\bigl(\mathbf r(s)\bigr)\,
+    \mathrm ds.
+  \label{eq:b_n}
+\end{equation}
+Therefore, we may now solve the following linear system to obtain the current distribution:
+\begin{equation}
+  \sum_{m=1}^N Z_{nm}\,I_m
+  = b_n,
+  \label{eq:matrix_eq}
+\end{equation}
+
+\noindent
+We shall now focus on \Cref{eq:zmn}. Indeed, we may redistribute the second term of the RHS on \Cref{eq:zmn} to simplify its computational treatment \cite[Sec.~4.5]{Gibson_2022}. The term we are interest in is:
+\begin{equation}
+    \frac{1}{k^2}
+\int_{f_m}\mathbf f_m(\mathbf r)\;\cdot\;\Biggl[\nabla\nabla\!\cdot\!
+\int_{f_n}G_k(\mathbf r,\mathbf r')\,\mathbf f_n(\mathbf r')\,\mathrm d r'\Biggr]\;\mathrm d r
+\end{equation}
+which we may rewrite as  \cite[Sec.~4.5]{Gibson_2022}:
+\begin{equation}
+\int_{f_m} \mathbf f_m(\mathbf r)\,\cdot\,\nabla S(\mathbf r)\,\mathrm d r
+=
+\int_{f_m} \mathbf f_m(\mathbf r)\;\cdot\;
+\Biggl[\nabla
+\int_{f_n} \mathbf f_n(\mathbf r')\,G_k(\mathbf r,\mathbf r')\,\mathrm d r'\Biggr]\,
+\mathrm d r
+\label{eq:int1}
+\end{equation}
+with $S(\mathbf r)$ being the inner integral of this equation in this case. We then apply the product rule of differentiation:
+\begin{equation}
+    \mathbf f(\mathbf r)\,\cdot\,\nabla S(\mathbf r)
+=
+\nabla\cdot\bigl[\mathbf f(\mathbf r)\,S(\mathbf r)\bigr]
+\;-\;
+\bigl[\nabla\cdot\mathbf f(\mathbf r)\bigr]\,S(\mathbf r).
+\end{equation}
+to write \Cref{eq:int1} as:
+\begin{equation}
+\int_{f_m} \mathbf f_m(\mathbf r)\,\cdot\,\nabla S(\mathbf r)\,\mathrm d r
+=
+\int_{f_m} \nabla\!\cdot\!\bigl[\mathbf f_m(\mathbf r)\,S(\mathbf r)\bigr]\,\mathrm d r
+\;-\;
+\int_{f_m} \bigl[\nabla\!\cdot\!\mathbf f_m(\mathbf r)\bigr]\,S(\mathbf r)\,\mathrm d r
+\end{equation}
+we can finally obtain the divergence theorem, and obtain the following form for each matrix entry:
+\begin{equation}
+\begin{aligned}
+z_{mn}
+&=
+\int_{f_m}
+\mathbf f_m(\mathbf r)\;\cdot\;
+\Biggl[\int_{f_n}
+\mathbf f_n(\mathbf r')\,G_k(\mathbf r,\mathbf r')\,\mathrm d r'
+\Biggr]\,
+\mathrm d r\\
+&\quad
+-\;\frac{1}{k^2}
+\int_{f_m}
+\bigl[\nabla\!\cdot\!\mathbf f_m(\mathbf r)\bigr]\;
+\Biggl[\int_{f_n}
+\nabla'\!\cdot\!\mathbf f_n(\mathbf r')\,G_k(\mathbf r,\mathbf r')\,\mathrm d r'
+\Biggr]\,
+\mathrm d r
+\end{aligned}
+\end{equation}
+This form does not contain any differential operator acting on the Green's function, but only the divergence of the chosen test and basis function, which is well-behaved. A more detailed proof of this redistribution can be found in  \cite[Sec.~2.4.3 and ~4.5.1]{Gibson_2022}.
+\subsection{Regular Assembler}
+\label{subsec:regular}
+For this project, we choose to use \acrfull{PWL} scalar basis functions, multiplied by the unit tangent along the wire axis to comply with the formulation for an \acrshort{ATW}. So we partition s wire in $N$ elements $(\Omega_1,\dots,\Omega_N)$, giving $N-1$ degrees of freedoms corresponding to the chosen basis functions (note that there are no "half-supported" basis functions on the elements at the edges of the wire, as the current vanishes at the endpoints). 
+\begin{equation}
+f_m(l) \;=\;
+\begin{cases}
+\displaystyle
+\frac{\Delta_l - l}{\Delta_l}\,, 
+& \text{on} \,\, \Omega_{m+1}, \\
+\displaystyle
+\frac{l}{\Delta_l}\,, 
+& \text{on} \,\, \Omega_{m},\\[0.5em]
+0\,, 
+& \text{otherwise},
+\end{cases} 
+\end{equation}
+Here, $\Delta_l$ is the segment length, and $l$ is the parametrized wire coordinate. PWL were chosen over higher‐order polynomials or sinusoidal functions, which would also be sufficiently well-behaved, because they:
+\begin{itemize}
+  \item Couple naturally to RWG basis functions, simplifying mixed‐dimensional assembly.
+  \item Have  local support that eases the treatment of weak singularities in the kernel integrals (cf. \Cref{subsec:singular}).
+\end{itemize}
+We can then write the discrete formulation for the matrix elements, using an $M$-order Gauss-Legendre quadrature scheme:
+\begin{equation}
+\begin{aligned}
+z_{mn}
+&= \frac{1}{4\pi}
+   \sum_{p=1}^{M}\sum_{q=1}^{M}
+   w_{p}(l_{p})\,w_{q}(l'_{q})
+   \Bigl[
+     f_{m}(l_{p})\,f_{n}(l'_{q})\,\mathbf t(l_{p})\!\cdot\!\mathbf t(l'_{q})\\
+&\quad\quad\quad\quad\;\;
+     - \frac{1}{k^{2}}\,f'_{m}(l_{p})\,f'_{n}(l'_{q})
+   \Bigr]
+   \,\frac{e^{\,j k R_{pq}}}{R_{pq}}\,.
+\end{aligned}
+\label{eq:reg_assembler}
+\end{equation}
+This formulation is valid for non overlapping functions, as $R\rightarrow0$ for overlapping functions, so the term becomes  singular. In the next section, we provide the method used to compute the singular terms.
+
+\subsection{Singular Assembler}
+\label{subsec:singular}
+To handle the singular parts, we will use an analytical approximation of the inner integrals  \cite[Sec.~4.5.2.1]{Gibson_2022} \cite[Ch. ~7]{Balanis_1997}:
+\begin{equation}
+    S_1(x)= \int_0^{\Delta_l}\frac{x}{\Delta_l} \frac{e^{-ikr}}{r} dx'
+\end{equation}
+\begin{equation}
+    S_2(x) = \pm \int_0^{\Delta_l} \frac{1}{\Delta_l^2} \frac{1-ikr}{r}dx
+\end{equation}
+with $r= \sqrt{(x -x')^2+a^2}$. In order to write these expressions, we expand the exponential operator of the Green's function via a Taylor expansion around $0$:
+\begin{equation}
+    e^{y} = 1 + y + \mathcal{O}(y^2)
+\end{equation}
+Thus, we obtain: 
+\begin{equation}
+    \int_0^{\Delta_l} \frac{e^{-ikr}}{r} dx'\approx \int_0^{\Delta_l} \frac{1-ikr}{r}dx'
+\end{equation}
+So if we consider an ascending part of a basis function, $f_m$, namely: $\frac{x}{\Delta_l}$ (we may then use symmetry to compute the value for the descending half of the function). these become:
+\begin{equation}
+\begin{aligned}
+S_{1}(x)
+= \frac{1}{\Delta_{l}}\sqrt{a^{2} + (x - \Delta_{l})^{2}}
+- \frac{1}{\Delta_{l}}\sqrt{a^{2} + x^{2}} \\
++ \frac{x}{\Delta_{l}}
+  \log\!\Biggl[
+    \frac{x + \sqrt{a^{2} + x^{2}}}
+         {\,x - \Delta_{l} + \sqrt{a^{2} + (x - \Delta_{l})^{2}}\,}
+  \Biggr]
+- j\,k\,\frac{\Delta_{l}}{2}
+\end{aligned}
+\end{equation}
+\begin{equation}
+S_{2}(x)
+= \pm \frac{1}{\Delta_{l}}
+  \Biggl[
+    \log\!\Biggl(
+      \frac{x + \Delta_{l} + \sqrt{a^{2} + (x + \Delta_{l})^{2}}}
+           {x + \sqrt{a^{2} + x^{2}}}
+    \Biggr)
+    - j\,k\,\Delta_{l}
+  \Biggr].
+\end{equation}
+Then, the contribution of these singular terms can then be calculated as:
+\begin{equation}
+\frac{1}{4\pi}
+\sum_{p=1}^{M} w_{p}(x_{p})
+\Bigl[
+  f_{m}(x_{p})\,S_{1}(x_{p})
+  \;-\;\frac{1}{k^{2}}\,S_{2}(x_{p})
+\Bigr].
+
+\end{equation}
+% \section{Implementation of the Potential Operator}
+% \label{sec:pot}
+% The potential operator is the operator that represent the scattered field around the scatterer \cite{bempp2020}. In general we have:
+% \begin{equation}
+%    \,i\Omega\varepsilon\ E^s_z(z)=\int_{-L/2}^{L/2}
+% \Bigl[\frac{\mathrm{d}^2}{\mathrm{d}z^2} + k^2\Bigr]
+% \,G\bigl(R(z,z')\bigr)\,I_z(z')\,\mathrm{d}z'
+% \label{pot}
+% \end{equation}
+%  The potential operator essentially consists in computing  this equation. To avoid the double differential operator acting on the integral, we may rewrite the equation as follows \cite{THIELE19737}:
+% \begin{equation}
+% \int_{-\,\tfrac{L}{2}}^{+\,\tfrac{L}{2}}
+% I_{z}(z')\,
+% \frac{e^{-\,j k R}}{4\pi\,R^{5}}
+% \Bigl[
+% (1 + j k R)\,(2R^{2} - 3a^{2})
+% + (k a R)^{2}
+% \Bigr]
+% \,\mathrm{d}z'
+% \;=\;
+% -\,j\,\omega\,\varepsilon\,E_{z}^{i}(\rho = a).
+% \end{equation}
+% assuming that $\ll \lambda$.
+
+\section{Implementation of the Potential Operator}
+\label{sec:pot}
+
+The \emph{potential operator} maps the unknown axial line current $I_z$ on a thin wire to the axial scattered electric field $E_z^s$ at a given observation point. With the time dependence $\mathrm{e}^{-\,j\omega t}$, the free–space Green’s function is
+\[
+G_k(R)\;=\;\frac{\mathrm{e}^{-\,j k R}}{4\pi R}, 
+\qquad
+R(z,z';\rho)\;=\;\sqrt{(z-z')^2+\rho^2},
+\]
+where $\rho$ is the cylindrical distance from the wire axis. Evaluated on the wire surface ($\rho=a$), enforcing the PEC boundary condition $E_z^{i}+E_z^{s}=0$ yields the Pocklington equation \Cref{eq:pock}. Direct differentiation under the integral is numerically inconvenient. A standard identity (See \cite[Ch.~7]{Balanis_1997}) eliminates the explicit derivatives:
+\begin{equation}
+\begin{aligned}
+\Bigl[\frac{\mathrm{d}^2}{\mathrm{d}z^2}+k^2\Bigr]\,G_k(R)
+\;=\;
+\frac{\mathrm{e}^{-\,j k R}}{4\pi\,R^{5}}
+\Bigl[
+(1 + j k R)\,(2R^{2} - 3a^{2})
++ (k a R)^{2}
+\Bigr],
+\\ R=\sqrt{(z-z')^{2}+a^{2}},
+\end{aligned}
+\label{eq:kernel-closed-form}
+\end{equation}
+valid under the thin-wire assumptions $a\ll \lambda$ and $a\ll L$. Substituting \Cref{eq:kernel-closed-form} into \Cref{eq:pock} gives the implementable on-surface form
+\begin{equation}
+\int_{-L/2}^{L/2}
+I_z(z')\,
+\frac{\mathrm{e}^{-\,j k R}}{4\pi\,R^{5}}
+\Bigl[
+(1 + j k R)\,(2R^{2} - 3a^{2})
++ (k a R)^{2}
+\Bigr]
+\,\mathrm{d}z'
+\;=\;
+-\,j\,\omega\,\varepsilon\,E_{z}^{i}(\rho = a,z),
+\label{eq:pot-final}
+\end{equation}
+with $R=\sqrt{(z-z')^{2}+a^{2}}$. For general off-axis observation points, replace $a$ by the desired $\rho$ in $R$ and in the kernel, i.e.,
+\[
+K_k(z,z';\rho)\;=\;\frac{\mathrm{e}^{-\,j k R}}{4\pi\,R^{5}}
+\Bigl[(1+jkR)(2R^{2}-3\rho^{2})+(k\rho R)^{2}\Bigr],
+
+\]
+and compute $E_z^{s}(z;\rho)=\int_{-L/2}^{L/2} K_k(z,z';\rho)\,I_z(z')\,\mathrm{d}z'$ \cite{bempp2020}.
+
+\section{Hardware and Software to be used for Implementation}
+All the above equation will be implemented in the Numba Kernels of \acrshort{BEMPP}. Numba provides Just-in-Time compilation for Python code and some capability of parallelization. 
+
+
+\section{Validation and Validation of the Algorithm}
+\label{sec:v&v}
+In this section we will address the strategy used to test, verify, and validate the algorithm implemented. The tests are divided in two batches, the first one will test that the integration routine is correct and converges to a reference solution, the second one tests the accuracy of the solution on standard electromagnetic scattering problems.
+\\\\
+The first tests are intended to test that the integration routine converges to a reference solution computed with Maple. Initially, the convergence of the integration of the regular part of the thin wire assembler. This consists in the evaluation of all the double integrals supported on elements that are not coincident or adjacent. The testing consisted in checking whether increasing the number of quadrature points made the \acrshort{BEMPP} algorithm converge to one value, then computing the integrals in Maple, and finally comparing the values obtained with the two software. A test that results were unchanged when the grid is rotated were also performed. Once that the accuracy of the regular assembler of the solution is established, the singular part of the assembler will be tested in a similar fashion. 
+\\\\
+After testing the accuracy of the integrals, the algorithm will be tested against some well known reference problems. In this way, physical accuracy of the algorithm will be tested. The problems used for these tests will be a small dipole antenna and a transmission line. 
+
+\subsection{Verification Test Design}
+The tests were performed on three different grids, all the dimensions are given in relation to the wavelength $\lambda$:
+\begin{enumerate}
+    \item Grid 1: two parallel wires of length $\lambda$, parallel to the z-axis, distanced by $\lambda$.
+    \item Grid 2: two wires, one straight wire of length $t\lambda$ and one L-shaped of length $w\cdot\lambda$. The wires are separated by $1\lambda$, the L-shape wire is oriented with one part of length $1\lambda$ parallel to the first wire, the second part of the wire is oriented away from the first wire. 
+    \item Grid 3: identical to Grid 1, but rotated by $\pi/4$ around the x-axis. It used to test that the values are unchanged when the grid is rotated, so to test that the vector operations are correct.
+\end{enumerate}
+a schematic drawing of Grid 1 and 2 is presented in \Cref{fig:two_grids}, Grid 3 is omitted as it would look identical to Grid 1 in a similar drawing. 
+
+\subsection{Verification Setup}
+\label{subsec:setpgverification}
+Each wire segment was discretised into two elements of length $\Delta = 0.5\lambda$; we denote the $i$th element on the first wire by~$e_i$ and the $j$th element on the second wire by~$e_j$.  On each pair $(e_i,e_j)$, and for each pair of local PWL basis functions $f_m,f_n$, we compute the Pocklington regular block \Cref{eq:reg_assembler}.
+
+\noindent
+% Grid 1 in a box
+\begin{figure}[ht]
+  \centering
+  % Subfigure 1
+  \begin{subfigure}[b]{0.45\linewidth}
+    \fbox{% equal-size box
+      \begin{minipage}[c][4cm][c]{\linewidth}
+        \centering
+        \begin{tikzpicture}[scale=2]
+          % Two parallel wires of length 1
+          \draw[thick] (0,0) -- (0,1);
+          \draw[thick] (1,0) -- (1,1);
+          % Labels
+          \node[left] at (0,0.5) ;
+          \node[right] at (1,0.5) ;
+        \end{tikzpicture}
+      \end{minipage}%
+    }
+    \subcaption{Two parallel wires of length 1, separated by 1}
+    \label{fig:parallel}
+  \end{subfigure}%
+  \hfill
+  % Subfigure 2
+  \begin{subfigure}[b]{0.45\linewidth}
+    \fbox{% equal-size box
+      \begin{minipage}[c][4cm][c]{\linewidth}
+        \centering
+        \begin{tikzpicture}[scale=2]
+          % Straight wire of length 1
+          \draw[thick] (0,0) -- (0,1);
+          % L-shaped wire: vertical (1) + horizontal (1)
+          \draw[thick] (1,0) -- (1,1);
+          \draw[thick] (1,1) -- (2,1);
+          % Connector dot
+          \fill (1,1) circle (0.5pt);
+        \end{tikzpicture}
+      \end{minipage}%
+    }
+    \subcaption{One straight wire and one L-shaped wire (total length 2), separated by 1}
+    \label{fig:straight_lshape}
+  \end{subfigure}
+  \caption{Schematic representations of two wire grids: (a) parallel wires, (b) straight 
+           and L-shaped wires.}
+  \label{fig:two_grids}
+\end{figure}
+
+\subsection{Verification of the Regular assembler}
+To validate \Cref{eq:reg_assembler}, we carried out the following steps:
+
+\begin{enumerate}
+  \item{\bfseries Basic Checks.} We checked that the matrix was symmetric and that the entries relative to self and adjacent elements were zero.
+  \item {\bfseries Maple implementation.}  We wrote a short Maple script (see \autoref{fig:maple_q}) that
+  \begin{itemize}
+    \item loops over element indices $i,j\in\{0,1\}$ and basis indices $m,n\in\{0,1\}$,
+    \item defines on the element $[z_i,z_{i+1}]$ the local linear (“hat”) basis with $\Delta=z_{i+1}-z_i$:
+    \[
+      f^{(i)}_{0}(z)=
+      \begin{cases}
+        \dfrac{z_{i+1}-z}{\Delta}, & z\in[z_i,z_{i+1}],\\[4pt]
+        0, & \text{otherwise},
+      \end{cases}
+      \qquad
+      \f^{(i)}_{1}(z)=
+      \begin{cases}
+        \dfrac{z-z_i}{\Delta}, & z\in[z_i,z_{i+1}],\\[4pt]
+        0, & \text{otherwise},
+      \end{cases}
+    \]
+    and analogously for $f^{(j)}_{n}(z')$ on $[z_j,z_{j+1}]$,
+    \item builds the integrand in \Cref{eq:reg_assembler}, 
+    \item evaluates the nested integrals with \texttt{evalf(Int(\ldots))} using \texttt{Digits = 16}. (This sets the working precision, not a guaranteed error bound.)
+  \end{itemize}
+
+  \item {\bfseries Convergence study.}  For Grid~1 we varied the number of quadrature points $n_q=3,\ldots,30$ and compared the Frobenius norm of the \emph{full assembled system matrix} with the one obtained in Maple. We ensured that the relative error converged to the level of double precision (about $10^{-15}$).
+  
+  \item{\bfseries Rotated mesh analysis.} The results of Grid~1 are compared with the results of Grid~3, to check that simply rotating the mesh does not cause any issue.
+\end{enumerate}
+
+
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{figures/Screenshot 2025-05-18 210752.png}
+    \caption{Maple code used for testing.}
+    \label{fig:maple_q}
+\end{figure}
+
+\subsection{Verification of the Singular Assembler}
+\label{sec:reliabilityOfMethod}
+The verification of the singular assembler will proceed in a similar fashion to that of the regular one. The main difference is that we will fix number of quadrature points of the regular assembler to isolate the effect that the singular assembler has on the error.
+
+
+
+\subsection{Validation of the Boundary Operator}
+\label{sec:dataValidity}
+To validate that the operator returns physically correct solutions, it will be tested with well-known problems for which either analytical or an accepted numerical solution is known. The geometries we chose are:
+\begin{enumerate}
+    \item \textbf{Small dipole antenna}: a straight wire of length $l = \frac{\lambda}{15}$ with a delta-gap \cite{Gibson_2022} loading, which is well known to have a current distribution \cite{Balanis_1997}n: 
+    \begin{equation}
+L_e(x',y',z') =
+\begin{cases}
+\displaystyle
+\hat{a}_z \,I_0\!\Bigl(1 - \tfrac{2}{l}\,z'\Bigr),
+&0 \le z' \le \tfrac12,\\[1ex]
+\displaystyle
+\hat{a}_z \,I_0\!\Bigl(1 + \tfrac{2}{l}\,z'\Bigr),
+&-\tfrac12 \le z' \le 0.
+\end{cases}
+\end{equation}
+    \item \textbf{Input Impedance}: a straight wire of length $l = \frac{\lambda}{2}$ with a delta-gap \cite{Gibson_2022} loading. There are several sources to compute the impedance of the wire \cite{Gibson_2022}\cite{Balanis_1997}\cite{6257433}.
+    % \item \textbf{Two wire transmission line}: two parallel wire, connected by two loaded connectors. An analytical solution for the current in the wire exists \cite{Taylor_Satterwhite_Harrison_1965}. 
+    
+\end{enumerate}
+
+\subsection{Validation of the Potential Field}
+\label{sec:validation_pot}
+The validation of the potential field consist in comparing the radiation pattern obtained for a dipole antenna using the implemented \acrshort{BEMPP} potential operator to the well-known results from antenna theory \cite[Chapter~4]{Balanis_1997}. The radiation pattern is defined in \cite[Chapter~2]{Balanis_1997} as:
+\begin{quote}
+    “A mathematical function
+or a graphical representation of the radiation properties of the antenna as a function
+of space coordinates. In most cases, the radiation pattern is determined in the far field region and is represented as a function of the directional coordinates. Radiation
+properties include power flux density, radiation intensity, field strength, directivity,
+phase or polarization.”
+
+\end{quote}
+As per the quote, the radiation pattern is taken in the far-field (Fraunhofer) region of the scattered field. The far-field region is defined as the region where the field behaves like a plane wave, in this region, the angular field distribution is assumed to be independent from the distance from the source. The far field is then considered in the region where:
+\begin{equation}
+    \frac{2D^2}{\lambda} \gtrsim R,\,\,\,R>>\lambda
+\end{equation}
+In this region, we want to obtain the radiation pattern in polar coordinates. So we must first apply a change of coordinates from $\mathbf E(x,y,z)$ to $\mathbf E(r, \theta, \phi)$. Since we assumed independence from $r$, we write:
+\begin{equation}
+    \mathbf E(\theta, \phi) = \mathbf E(r, \theta, \phi)
+\end{equation}
+Once this is obtained, we may compute the pattern function $F(\theta,\phi)$ as the normalized field magnitude:
+\begin{equation}
+    F(\theta,\phi) = \frac{|\mathbf E( \theta, \phi)|}{\max_{\theta,\phi}|\mathbf E( \theta, \phi)|}
+\end{equation}
+from this we can compute the field and power patterns:
+\begin{itemize}
+    \item The field pattern, in linear scale, represents the magnitude of the field and equals the pattern function.
+    \item The power pattern, in decibels, which can be computed as:
+    \begin{equation}
+        P(\theta, \phi)= 20\log_{10}(F( \theta, \phi))
+    \end{equation}
+\end{itemize}
+This patterns are studied in the principal \textit{E-plane}, called the elevation plane, with $\phi=0$, and the principal \textit{H-plane}, called the azimuthal plane, with $\theta=0$. 
+
+
+
+
+% \section{Extension to More Complex Geometries}
+% \label{sec:plannedDataAnalysis}
+% \subsection{Wire-Surface Coupling}
+
+% \subsection{Wire-Surface Junction}
+
+
+% \subsection{Software Tools}
+% \label{sec:softwareTools}
+% \sweExpl{Mjukvaruverktyg}
+
+
+% \section{Evaluation framework}
+% \label{sec:evaluationFramework}
+% \sweExpl{Utvärdering och ramverk\\
+% Metod för utvärdering, jämförelse mm. Kopplar till kapitel~\ref{ch:resultsAndAnalysis}.}
+
+% \section{System documentation}
+% \label{sec:systemDocumentation}
+% \sweExpl{Systemdokumentation\\
+% Med vilka dokument och hur skall en konstruerad prototyp dokumenteras? Detta blir ofta bilagor till rapporten och det som problemägaren till det ursprungliga problemet (industrin) ofta vill ha.\\
+% Bland dessa bilagor återfinns ofta, och enligt någon angiven standard, kravdokument, arkitekturdokument, designdokumnet, implementationsdokument, driftsdokument, testprotokoll mm.}
+% \generalExpl{If this is going to be a complete document consider putting it in as an appendix, then just put the highlights here.}
+
+
+\cleardoublepage

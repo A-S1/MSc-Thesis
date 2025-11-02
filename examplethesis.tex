@@ -1,0 +1,760 @@
+
+
+
+%%
+%% forked from https://gits-15.sys.kth.se/giampi/kthlatex kthlatex-0.2rc4 on 2020-02-13
+%% expanded upon by Gerald Q. Maguire Jr.
+%% This template has been adapted by Anders Sjögren to the University
+%% Engineering Program in Computer Science at KTH ICT. This adaptation was
+%% translation of English headings into Swedish with the addition of Swedish.
+%% Many thanks to others who have provided constructive input regarding the template.
+
+% Make it possible to conditionally depend on the TeX engine used
+\RequirePackage{iftex}
+\ifXeTeX   \RequirePackage{fontspec} \fi
+\ifLuaTeX  \RequirePackage{fontspec} \fi
+
+\RequirePackage{ifxetex}
+\RequirePackage{ifluatex}
+\newif\ifxeorlua
+\ifxetex\xeorluatrue\fi
+\ifluatex\xeorluatrue\fi
+
+\ifxeorlua
+% The following is to ensure that the PDF uses a recent version rather than the typical PDF 1-5
+%  This same version of PDF should be set as an option for hyperef
+
+\RequirePackage{expl3}
+\ExplSyntaxOn
+%pdf_version_gset:n{2.0}
+%\pdf_version_gset:n{1.5}
+
+%% Alternatively, if you have a LaTeX newer than June 2022, you can use the following. However, then you have to remove the pdfversion from hyperef. It also breaks hyperxmp. So perhaps it is too early to try using it!
+%\DocumentMetadata
+%{
+%% testphase = phase-I, % tagging without paragraph tagging
+% testphase = phase-II % tagging with paragraph tagging and other new stuff.
+%pdfversion = 2.0 % pdfversion must be set here.
+%}
+
+% Optionally, you can set the uncompress flag to make it easier to examine the PDF
+%\pdf_uncompress: % to check the pdf
+\ExplSyntaxOff
+\else
+\RequirePackage{expl3}
+\ExplSyntaxOn
+%\pdf_version_gset:n{2.0}
+\pdf_version_gset:n{1.5}
+\ExplSyntaxOff
+\fi
+
+%% Define a pair of commands to disable and reenable specific packages - see https://tex.stackexchange.com/questions/39415/unload-a-latex-package
+\makeatletter
+\newcommand{\disablepackage}[2]{%
+  \disable@package@load{#1}{#2}%
+}
+\newcommand{\reenablepackage}[1]{%
+  \reenable@package@load{#1}%
+}
+\makeatother
+%% To avoid the warning: "Package transparent Warning: Loading aborted, because pdfTeX is not running in PDF mode."
+\ifxeorlua
+\disablepackage{transparent}{}
+\fi
+
+%% The template is designed to handle a thesis in English or Swedish
+\documentclass[
+english,                 % the language of the body of the document: english or swedish       (note this must be in lower case)
+bibtex,                  % the bibliographic processor to use: biblatex or bibtex
+nomenclature,           % add the option nomenclature
+%digitaloutput,          % optimize for digital output (this changes the color palette)
+%includeExtraAbstracts, % uncomment to allow abstracts in languages beyond English & Swedish
+]{kththesis}
+
+% if pdflatex \usepackage[utf8]{inputenc}
+
+%% Conventions for todo notes:
+% Informational
+%% \generalExpl{Comments/directions/... in English}
+\newcommand*{\generalExpl}[1]{\todo[inline]{#1}}                
+
+% Language-specific information (currently in English or Swedish)
+\newcommand*{\engExpl}[1]{\todo[inline, backgroundcolor=kth-lightgreen40]{#1}} %% \engExpl{English descriptions about formatting}
+\newcommand*{\sweExpl}[1]{\todo[inline, backgroundcolor=kth-lightblue40]{#1}}  %% % \sweExpl{Text på svenska}
+
+% warnings
+\newcommand*{\warningExpl}[1]{\todo[inline, backgroundcolor=kth-lightred40]{#1}} %% \warningExpl{warnings}
+
+% Uncomment to hide specific comments, to hide **all** ToDos add `final` to
+% document class
+% \renewcommand\warningExpl[1]{}
+% \renewcommand\generalExpl[1]{}
+% \renewcommand\engExpl[1]{}
+% For example uncommenting the following line hides the Swedish language explanations
+% \renewcommand\sweExpl[1]{}
+
+
+% \usepackage[style=numeric,sorting=none,backend=biber]{biblatex}
+\ifbiblatex
+    %\usepackage[language=english,bibstyle=authoryear,citestyle=authoryear, maxbibnames=99]{biblatex}
+    % Alternatively you might use another style, such as IEEE and use citestyle=numeric-comp  to put multiple citations in a single pair of square brackets
+    \usepackage[style=ieee,citestyle=numeric-comp]{biblatex}
+    \addbibresource{references.bib}
+    %\DeclareLanguageMapping{norsk}{norwegian}
+\else
+    % The line(s) below are for BibTeX
+    \bibliographystyle{bibstyle/myIEEEtran}
+    %\bibliographystyle{apalike}
+\fi
+
+
+% include a variety of packages that are useful
+\input{lib/includes}
+\input{lib/kthcolors}
+
+%\glsdisablehyper
+%\makeglossaries
+%\makenoidxglossaries
+%\input{lib/acronyms}                %load the acronyms file
+
+\input{lib/defines}  % load some additional definitions to make writing more consistent
+
+% The following is needed in conjunction with generating the DiVA data with abstracts and keywords using the scontents package and a modified listings environment
+%\usepackage{listings}   %  already included
+\ExplSyntaxOn
+\newcommand\typestoredx[2]{\expandafter\__scontents_typestored_internal:nn\expandafter{#1} {#2}}
+\ExplSyntaxOff
+\makeatletter
+\let\verbatimsc\@undefined
+\let\endverbatimsc\@undefined
+\lst@AddToHook{Init}{\hyphenpenalty=50\relax}
+\makeatother
+
+
+\lstnewenvironment{verbatimsc}
+    {
+    \lstset{%
+        basicstyle=\ttfamily\tiny,
+        backgroundcolor=\color{white},
+        %basicstyle=\tiny,
+        %columns=fullflexible,
+        columns=[l]fixed,
+        language=[LaTeX]TeX,
+        %numbers=left,
+        %numberstyle=\tiny\color{gray},
+        keywordstyle=\color{red},
+        breaklines=true,                 % sets automatic line breaking
+        breakatwhitespace=true,          % sets if automatic breaks should only happen at whitespace
+        %keepspaces=false,
+        breakindent=0em,
+        %fancyvrb=true,
+        frame=none,                     % turn off any box
+        postbreak={}                    % turn off any hook arrow for continuation lines
+    }
+}{}
+
+%% Add some more keywords to bring out the structure more
+\lstdefinestyle{[LaTeX]TeX}{
+morekeywords={begin, todo, textbf, textit, texttt}
+}
+
+%% definition of new command for bytefield package
+\newcommand{\colorbitbox}[3]{%
+	\rlap{\bitbox{#2}{\color{#1}\rule{\width}{\height}}}%
+	\bitbox{#2}{#3}}
+
+
+
+
+% define a left aligned table cell that is ragged right
+\newcolumntype{L}[1]{>{\raggedright\let\newline\\\arraybackslash\hspace{0pt}}p{#1}}
+
+% Because backref is not compatible with biblatex
+\ifbiblatex
+    \usepackage[plainpages=false]{hyperref}
+\else
+    \usepackage[
+    backref=page,
+    pagebackref=false,
+    plainpages=false,
+                            % PDF related options
+    unicode=true,           % Unicode encoded PDF strings
+    bookmarks=true,         % generate bookmarks in PDF files
+    bookmarksopen=false,    % Do not automatically open the bookmarks in the PDF reading program
+    pdfpagemode=UseNone,    % None, UseOutlines, UseThumbs, or FullScreen
+    destlabel,              % better naming of destinations
+    pdfencoding=auto,       % for unicode in 
+    ]{hyperref}
+    \makeatletter
+    \ltx@ifpackageloaded{attachfile2}{
+    % cannot use backref if one is using attachfile
+    }
+    {\usepackage{backref}
+    %
+    % Customize list of backreferences.
+    % From https://tex.stackexchange.com/a/183735/1340
+    \renewcommand*{\backref}[1]{}
+    \renewcommand*{\backrefalt}[4]{%
+    \ifcase #1%
+          \or [Page~#2.]%
+          \else [Pages~#2.]%
+    \fi%
+    }
+    }
+    \makeatother
+
+\fi
+\usepackage[all]{hypcap}	%% prevents an issue related to hyperref and caption linking
+
+%% Acronyms
+% note that nonumberlist - removes the cross references to the pages where the acronym appears
+% note that super will set the descriptions text aligned
+% note that nomain - does not produce a main glossary, thus only acronyms will be in the glossary
+% note that nopostdot - will prevent there being a period at the end of each entry
+\usepackage[acronym, style=super, section=section, nonumberlist, nomain,
+nopostdot]{glossaries}
+\setlength{\glsdescwidth}{0.75\textwidth}
+\usepackage[]{glossaries-extra}
+\ifinswedish
+    %\usepackage{glossaries-swedish}
+\fi
+
+%% For use with the README_notes
+% Define a new type of glossary so that the acronyms defined in the README_notes document can be distinct from those in the thesis template
+% the tlg, tld, and dn will be the file extensions used for this glossary
+\newglossary[tlg]{readme}{tld}{tdn}{README acronyms}
+
+
+\input{lib/includes-after-hyperref}
+
+%\glsdisablehyper
+\makeglossaries
+%\makenoidxglossaries
+
+% The following bit of ugliness is because of the problems PDFLaTeX has handling a non-breaking hyphen
+% unless it is converted to UTF-8 encoding.
+% If you do not use such characters in your acronyms, this could be simplified to just include the acronyms file.
+\ifxeorlua
+\input{lib/acronyms}                %load the acronyms file
+\else
+\input{lib/acronyms-for-pdflatex}
+\fi
+
+% place holders for languages lacking .lbx files
+\input{lib/placeHolder_lbx_files}
+
+% insert the configuration information with author(s), examiner, supervisor(s), ...
+\input{custom_configuration}
+
+
+
+% Enter the English and Swedish keywords here for use in the PDF metadata _and_ for later use
+% following the respective abstract.
+% Try to put the words in the same order in both languages to facilitate matching. For example:
+\EnglishKeywords{Computational Prototyping, Applied Electromagnetics, Boundary Element Method}
+\SwedishKeywords{Beräkningsprototypframställning, Tillämpad elektromagnetik, Randelementmetod}
+
+%%%%% For the oral presentation
+%% Add this information once your examiner has scheduled your oral presentation
+\presentationDateAndTimeISO{2022-03-15 13:00}
+\presentationLanguage{eng}  % generally: eng or swe
+\presentationRoom{via Zoom https://kth-se.zoom.us/j/ddddddddddd}
+\presentationAddress{Isafjordsgatan 22 (Kistagången 16)}
+\presentationCity{Stockholm}
+
+% When there are multiple opponents, separate their names with '\&'
+% Opponent's information
+%\opponentsNames{A. B. Normal \& A. X. E. Normalè}
+\opponentsNames{XXX}
+
+% It is possible to have a cover illustration
+%\coverIllustration{figures/image1.png}
+% if so, the author might acknowledge this or give the copyright information for it with:
+%\coverIllustrationCredit{A. B. Normal}
+
+% Once a thesis is approved by the examiner, add the TRITA number
+% The TRITA number for a thesis consists of two parts: a series (unique to each school)
+% and the number in the series, which is formatted as the year followed by a colon and
+% then a unique series number for the thesis - starting with 1 each year.
+\trita{TRITA -- XXX-EX}{2025:0000}
+
+% Put the title, author, and keyword information into the PDF meta information
+\input{lib/pdf_related_includes}
+
+
+% the custom colors and the commands are defined in defines.tex    
+\hypersetup{
+	colorlinks  = true,
+	breaklinks  = true,
+	linkcolor   = \linkscolor,
+	urlcolor    = \urlscolor,
+	citecolor   = \refscolor,
+	anchorcolor = black
+}
+
+\ifnomenclature
+% The following lines make the page numbers and equations hyperlinks in the Nomenclature list
+\renewcommand*{\pagedeclaration}[1]{\unskip, \dotfill\hyperlink{page.#1}{page\nobreakspace#1}}
+% The following does not work correctly, as the name of the cross-reference is incorrect
+%\renewcommand*{\eqdeclaration}[1]{, see equation\nobreakspace(\hyperlink{equation.#1}{#1})}
+
+% You can also change the page heading for the nomenclature
+\renewcommand{\nomname}{List of Symbols Used}
+
+% You can even add customization text before the list
+\renewcommand{\nompreamble}{The following symbols will be later used within the body of the thesis.}
+\makenomenclature
+\fi
+
+%
+% The commands below are to configure JSON listings
+% 
+% format for JSON listings
+\colorlet{punct}{red!60!black}
+\definecolor{delim}{RGB}{20,105,176}
+\definecolor{numb}{RGB}{106, 109, 32}
+\definecolor{string}{RGB}{0, 0, 0}
+
+\lstdefinelanguage{json}{
+    numbers=none,
+    numberstyle=\small,
+    frame=none,
+    rulecolor=\color{black},
+    showspaces=false,
+    showtabs=false,
+    breaklines=true,
+    postbreak=\raisebox{0ex}[0ex][0ex]{\ensuremath{\color{gray}\hookrightarrow\space}},
+    breakatwhitespace=true,
+    basicstyle=\ttfamily\small,
+    extendedchars=false,
+    upquote=true,
+    morestring=[b]",
+    stringstyle=\color{string},
+    literate=
+     *{0}{{{\color{numb}0}}}{1}
+      {1}{{{\color{numb}1}}}{1}
+      {2}{{{\color{numb}2}}}{1}
+      {3}{{{\color{numb}3}}}{1}
+      {4}{{{\color{numb}4}}}{1}
+      {5}{{{\color{numb}5}}}{1}
+      {6}{{{\color{numb}6}}}{1}
+      {7}{{{\color{numb}7}}}{1}
+      {8}{{{\color{numb}8}}}{1}
+      {9}{{{\color{numb}9}}}{1}
+      {:}{{{\color{punct}{:}}}}{1}
+      {,}{{{\color{punct}{,}}}}{1}
+      {\{}{{{\color{delim}{\{}}}}{1}
+      {\}}{{{\color{delim}{\}}}}}{1}
+      {[}{{{\color{delim}{[}}}}{1}
+      {]}{{{\color{delim}{]}}}}{1}
+      {’}{{\char13}}1,
+}
+
+\lstdefinelanguage{XML}
+{
+  basicstyle=\ttfamily\color{blue}\bfseries\small,
+  morestring=[b]",
+  morestring=[s]{>}{<},
+  morecomment=[s]{<?}{?>},
+  stringstyle=\color{black},
+  identifierstyle=\color{blue},
+  keywordstyle=\color{cyan},
+  breaklines=true,
+  postbreak=\raisebox{0ex}[0ex][0ex]{\ensuremath{\color{gray}\hookrightarrow\space}},
+  breakatwhitespace=true,
+  morekeywords={xmlns,version,type}% list your attributes here
+}
+
+% If you use both listing and lstlisting environments - the following makes them both use the same counter and the same formatting in the List of Listings
+\makeatletter
+\AtBeginDocument{\let\c@listing\c@lstlisting}
+\AtBeginDocument{\let\l@listing\l@lstlisting}
+\makeatother
+
+% Change the heading for the "List of Listings" to simply "Listings"
+\renewcommand{\lstlistlistingname}{Listings}
+
+% number each listing within the chapter
+\numberwithin{listing}{chapter}
+
+\usepackage{subfiles}
+
+% To have Creative Commons (CC) license and logos use the doclicense package
+% Note that the lowercase version of the license has to be used in the modifier
+% i.e., one of by, by-nc, by-nd, by-nc-nd, by-sa, by-nc-sa, zero.
+% For background see:
+% https://www.kb.se/samverkan-och-utveckling/oppen-tillgang-och-bibsamkonsortiet/open-access-and-bibsam-consortium/open-access/creative-commons-faq-for-researchers.html
+% https://kib.ki.se/en/publish-analyse/publish-your-article-open-access/open-licence-your-publication-cc
+\begin{comment}
+\usepackage[
+    type={CC},
+    %modifier={by-nc-nd},
+    %version={4.0},
+    modifier={by-nc},
+    imagemodifier={-eu-88x31},  % to get Euro symbol rather than Dollar sign
+    hyphenation={RaggedRight},
+    version={4.0},
+    %modifier={zero},
+    %version={1.0},
+]{doclicense}
+\end{comment}
+\listfiles
+
+\begin{document}
+%\selectlanguage{swedish}
+%
+
+\selectlanguage{english}
+
+%%% Set the numbering for the title page to a numbering series not in the preface or body
+\pagenumbering{alph}
+\kthcover
+\clearpage\thispagestyle{empty}\mbox{} % empty back of front cover
+\titlepage
+
+% If you do not want to have a bookinfo page, comment out the line saying \bookinfopage and add a \cleardoublepage
+% If you want a bookinfo page: you will get a copyright notice, unless you have used the doclicense package in which case you will get a Creative Commons license. To include the doclicense package, uncomment the configuration of this package above and configure it with your choice of license.
+\input{chapters/00_Frontmatter}
+
+\fancypagestyle{plain}{}
+\renewcommand{\chaptermark}[1]{ \markboth{#1}{}} 
+\tableofcontents
+  \markboth{\contentsname}{}
+
+\cleardoublepage
+\listoffigures
+
+\cleardoublepage
+
+\listoftables
+% \cleardoublepage
+% \lstlistoflistings\engExpl{If you have listings in your thesis. If not, then remove this preface page.}
+\cleardoublepage
+% Align the text expansion of the glossary entries
+\newglossarystyle{mylong}{%
+  \setglossarystyle{long}%
+  \renewenvironment{theglossary}%
+     {\begin{longtable}[l]{@{}p{\dimexpr 2cm-\tabcolsep}p{0.8\hsize}}}% <-- change the value here
+     {\end{longtable}}%
+ }
+%\glsaddall
+%\printglossaries[type=\acronymtype, title={List of acronyms}]
+\printglossary[style=mylong, type=\acronymtype, title={List of acronyms and abbreviations}]
+%\printglossary[type=\acronymtype, title={List of acronyms and abbreviations}]
+
+%\printnoidxglossary[style=mylong, title={List of acronyms and abbreviations}]
+
+% if the nomenclature option was specified, then include the nomenclature page(s)
+\ifnomenclature
+    \cleardoublepage
+    % Output the nomenclature list
+    \printnomenclature
+\fi
+
+%% The following label is essential to know the page number of the last page of the preface
+%% It is used to compute the data for the "For DIVA" pages
+\label{pg:lastPageofPreface}
+% Mainmatter is where the actual contents of the thesis goes
+\mainmatter
+\glsresetall
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\selectlanguage{english}
+\chapter{Introduction}
+\input{chapters/01_Introduction}
+
+\chapter{Background}
+\input{chapters/02_Background}
+
+\chapter{Method}
+\input{chapters/03_Method}
+
+% \chapter{Implementation}
+% \input{chapters/04_Implementation}
+
+\chapter{Results and Analysis}
+\input{chapters/05_Results}
+
+\chapter{Conclusion}
+\input{chapters/06_DiscussionConclusion.tex}
+
+% Print the bibliography (and make it appear in the table of contents)
+\renewcommand{\bibname}{References}
+
+
+\ifbiblatex
+    %\typeout{Biblatex current language is \currentlang}
+    \printbibliography[heading=bibintoc]
+\else
+    \phantomsection  % make it include a hyperref - see https://tex.stackexchange.com/a/98995
+    \addcontentsline{toc}{chapter}{References}
+    \bibliography{references}
+\fi
+
+
+
+% \warningExpl{If you do not have an appendix, do not include the \textbackslash cleardoublepage command below; otherwise, the last page number in the metadata will be one too large.}
+\cleardoublepage
+% \appendix
+% \renewcommand{\chaptermark}[1]{\markboth{Appendix \thechapter\relax:\thinspace\relax#1}{}}
+% \chapter{Supporting materials}
+% \label{sec:supportingMaterial}
+% \generalExpl{Here is a place to add supporting material that can help others build upon your work. You can include files as attachments to the PDF file or indirectly via URLs. Alternatively, consider adding supporting material uploaded as separate files in DiVA.}
+
+% % Attach the BibTeX for your references to make it easy for a reader to find and use them
+% The BibTeX references used in this thesis are attached. \attachfile[description={references.bib}]{references.bib}
+
+% % Attach source code file(s) or add a URL to the github or other repository
+% Some source code relevant to this project can be found at \url{https://github.com/gqmaguirejr/E-learning} and \url{https://github.com/gqmaguirejr/Canvas-tools}.
+
+% Your reader can access the attached (embedded) files using a PDF tool such as Adobe Acrobat Reader using the paperclip icon in the left menu, as shown in \Cref{fig:PDFreaderPaperclipExample} or by right-clicking on the push-pin icon in the PDF file and then using the menu to save the embedded file as shown in \Cref{fig:PDFreaderPushpinExample}.
+
+% An argument for including supporting material in the PDF file is that it will be available to anyone who has a copy of the PDF file. As a result, they do not have to look elsewhere for this material. This comes at the cost of a larger PDF file. However, the embedded files are encoded into a compressed stream within the PDF file; thus, reducing the number of additional bytes. For example, the references.bib file that was used in this example is \SI{10617}{\byte} in size but only occupies \SI{4261}{\byte} in the PDF file.
+
+% \warningExpl{DiVA is limited to $\approx$\SI{1}{\giga\byte} for each supporting file. If you have very large amounts of supporting material, you will probably want to use one of the data repositories. For additional help with this, contact KTH Library via 
+% \href{mailto:researchdata@kth.se}{researchdata@kth.se}.\\As of Spring 2024, there are plans to migrate this supporting data from DiVA to a research data repository.
+% }
+
+% \begin{figure}[!ht]
+%   \begin{center}
+%     \includegraphics[width=0.50\textwidth]{README_notes/pdf-viewer-attached-files.png}
+%   \end{center}
+%   \caption{Adobe Acrobat Reader using the paperclip icon for the attached references.bib file}
+%   \label{fig:PDFreaderPaperclipExample}
+% \end{figure}
+% \FloatBarrier
+
+% \begin{figure}[!ht]
+%   \begin{center}
+%     \includegraphics[width=0.99\textwidth]{README_notes/Bib-save-embedded-example.png}
+%   \end{center}
+%   \caption{Adobe Acrobat Reader after right-clicking on the push-pin icon for the attached references.bib file}
+%   \label{fig:PDFreaderPushpinExample}
+% \end{figure}
+\FloatBarrier
+\cleardoublepage
+
+
+
+\textcolor{black}{black} {\color{black} \rule{\linewidth}{1mm} }
+
+% Include an example of using nomenclature
+\ifnomenclature
+  \cleardoublepage
+  \appendix
+  \chapter{Main equations}
+  \label{ch:NomenclatureExamples}
+  \section*{Maxwell equations (time-harmonic)}
+\begin{equation}
+  \nabla\times \mathbf E = i\omega\mu\,\mathbf H, 
+  \qquad
+  \nabla\times \mathbf H = -\,i\omega\epsilon\,\mathbf E,
+\end{equation}
+\begin{equation}
+  \nabla\cdot(\epsilon\,\mathbf E)=0,
+  \qquad
+  \nabla\cdot(\mu\,\mathbf H)=0.
+\end{equation}
+In homogeneous regions this yields the vector Helmholtz equation
+\begin{equation}
+  \nabla^2 \mathbf E + k^2 \mathbf E = \mathbf 0, 
+  \qquad
+  \nabla^2 \mathbf H + k^2 \mathbf H = \mathbf 0.
+\end{equation}
+
+\section*{Radiation condition (Silver--M\"uller)}
+\begin{equation}
+  \lim_{r\to\infty} r\,\big(\hat{\mathbf r}\times \mathbf H - \hat{\mathbf r}\times(\hat{\mathbf r}\times \mathbf E)\big)=\mathbf 0,
+\end{equation}
+with $\hat{\mathbf r}=\mathbf r/|\mathbf r|$.
+
+\section*{Green’s representation and boundary operators}
+For scalar $u$ harmonic away from $\Gamma$,
+\begin{equation}
+  u(\mathbf x)=\int_\Gamma G(\mathbf x,\mathbf y)\,\partial_{n_y}u(\mathbf y)\,d\Gamma(\mathbf y)
+  -\int_\Gamma \partial_{n_y}G(\mathbf x,\mathbf y)\,u(\mathbf y)\,d\Gamma(\mathbf y).
+\end{equation}
+The associated operators on $\Gamma$ are
+single-layer $V$, double-layer $K$, adjoint $K'$, and hypersingular $W$.
+
+\section*{Stratton--Chu (Maxwell potentials) and jumps}
+\begin{equation}
+  \mathbf E = \Psi^{DL}_k\!\big(\gamma_t^{-}\mathbf E\big)+\Psi^{SL}_k\!\big(\gamma_N^{-}\mathbf E\big),
+\end{equation}
+and the boundary relation
+\begin{equation}
+  \Big(\tfrac12 I+\mathcal C_k\Big)\gamma_t^{-}\mathbf E = \mathcal S_k\,\gamma_N^{-}\mathbf E.
+\end{equation}
+
+\section*{EFIE for a PEC surface}
+Let $\mathbf n$ be the unit normal on $\Gamma$ and $\mathbf J$ the (unknown) surface current.
+\begin{equation}
+  \mathbf n(\mathbf x)\times \mathbf E^{i}(\mathbf x) =
+  i\omega\mu\,\mathbf n(\mathbf x)\times \!\!\int_\Gamma G_k(\mathbf x,\mathbf y)\,\mathbf J(\mathbf y)\,d\Gamma(\mathbf y)
+  + \mathbf n(\mathbf x)\times \nabla_{\!x}\times \!\!\int_\Gamma G_k(\mathbf x,\mathbf y)\,\mathbf J(\mathbf y)\,d\Gamma(\mathbf y).
+  \label{eq:EFIE}
+\end{equation}
+
+\section*{Weak form and Galerkin discretization (surfaces)}
+Find $\mathbf J\in H^{-1/2}(\mathrm{div}_\Gamma,\Gamma)$:
+\begin{equation}
+  a(\mathbf J,\mathbf v)=l(\mathbf v)\quad\forall\,\mathbf v,
+\end{equation}
+with
+\begin{equation}
+  a(\mathbf J,\mathbf v)= i\omega\mu\,\langle G_k \mathbf J,\mathbf v\rangle_\Gamma 
+  + \langle \nabla_\Gamma\times G_k \mathbf J, \mathbf v\rangle_\Gamma,
+  \qquad
+  l(\mathbf v)=\langle \mathbf n\times \mathbf E^{i}, \mathbf v\rangle_\Gamma.
+\end{equation}
+Using basis $\{f_n\}$,
+\begin{equation}
+  \sum_{n=1}^{N} I_n\, a(f_n,f_m) = l(f_m),\qquad
+  Z_{mn}=a(f_n,f_m),\quad V_m=l(f_m).
+\end{equation}
+
+\section*{Thin-wire model and Pocklington’s equation}
+Wire axis parameter $z\in[-L/2,L/2]$; axial current $I(z)$:
+\begin{equation}
+  G_k(z,z')=\frac{e^{ik\sqrt{(z-z')^2+a^2}}}{4\pi\sqrt{(z-z')^2+a^2}},
+\end{equation}
+\begin{equation}
+  A_z(z)=\mu\!\int_{-L/2}^{L/2} I(z')\,G_k(z,z')\,dz',
+  \qquad
+  \phi_z(z)=-\frac{1}{i\omega\epsilon}\,\frac{dA_z}{dz},
+\end{equation}
+\begin{equation}
+  \int_{-L/2}^{L/2}\!\Big(\frac{d^2}{dz^2}+k^2\Big)G_k(z,z')\,I(z')\,dz'
+  = -\,i\omega\epsilon\,E_z^{\,i}(z).
+\end{equation}
+
+\section*{Wire Galerkin matrix (PWL basis, regular part)}
+With quadrature nodes $\{l_p\},\{l'_q\}$ and weights $w_p,w_q$,
+\begin{equation}
+  z_{mn}=\frac{1}{4\pi}\sum_{p}\sum_{q}
+  \Big[ f_m(l_p)f_n(l'_q)\,\mathbf t(l_p)\!\cdot\!\mathbf t(l'_q)
+  -\frac{1}{k^2}f_m'(l_p)f_n'(l'_q)\Big]\,
+  \frac{e^{ikR_{pq}}}{R_{pq}},
+\end{equation}
+where $R_{pq}=|\mathbf r(l_p)-\mathbf r(l'_q)|$.
+
+  % — Domains, sets, geometry
+  \nomenclature{$\Omega$}{Bounded Lipschitz domain in $\mathbb{R}^d$}%
+  \nomenclature{$\Gamma$}{Boundary of the domain $\Omega$}%
+  \nomenclature{$\mathbf n$}{Unit outward normal on $\Gamma$}%
+  \nomenclature{$\mathbf r,\,\mathbf r'$}{Spatial points in $\mathbb{R}^3$}%
+  \nomenclature{$l$}{Parametric coordinate along a thin–wire segment}%
+  \nomenclature{$\Delta_l$}{Length of one wire element in the discretization}%
+  \nomenclature{$a$}{Wire radius ($a\ll\lambda,\,a\ll L$)}%
+  \nomenclature{$L$}{Wire length}%
+  \nomenclature{$\lambda$}{Wavelength, $\lambda=2\pi/k$}%
+
+  % — Material and wave parameters
+  \nomenclature{$\omega$}{Angular frequency, $\omega=2\pi f$}%
+  \nomenclature{$k$}{Wavenumber, $k=\omega\sqrt{\mu\varepsilon}$}%
+  \nomenclature{$\mu$}{Magnetic permeability of the medium}%
+  \nomenclature{$\varepsilon$}{Electric permittivity of the medium}%
+
+  % — Function spaces & traces
+  \nomenclature{$H^1(\Omega)$}{Sobolev space of square–integrable functions with square–integrable gradient}%
+  \nomenclature{$H(\mathrm{curl},\Omega)$}{Square–integrable fields with square–integrable curl}%
+  \nomenclature{$H(\mathrm{div},\Omega)$}{Square–integrable fields with square–integrable divergence}%
+  \nomenclature{$H^{-1/2}(\mathrm{div}_\Gamma,\Gamma)$}{Tangential trace space with surface divergence}%
+  \nomenclature{$H^{-1/2}(\mathrm{curl}_\Gamma,\Gamma)$}{Tangential trace space with surface curl}%
+  \nomenclature{$\gamma_0$}{Dirichlet trace, $\gamma_0\!:H^1(\Omega)\to H^{1/2}(\Gamma)$}%
+  \nomenclature{$\gamma_t$}{Tangential trace, $\gamma_t(\mathbf E)=\mathbf n\times \mathbf E|_\Gamma$}%
+  \nomenclature{$\gamma_N$}{Magnetic (Neumann) trace on $\Gamma$}%
+  \nomenclature{$\nabla_\Gamma,\,\mathrm{div}_\Gamma,\,\mathrm{curl}_\Gamma$}{Surface gradient, divergence, curl on $\Gamma$}%
+
+  % — Fields, currents, Green’s functions & operators (vectors bold)
+  \nomenclature{$\mathbf E(\mathbf r)$}{Total electric field at $\mathbf r$}%
+  \nomenclature{$\mathbf H(\mathbf r)$}{Total magnetic field at $\mathbf r$}%
+  \nomenclature{$\mathbf E^i,\,\mathbf E^s$}{Incident and scattered electric fields}%
+  \nomenclature{$\mathbf J(\mathbf r)$}{Surface current density on $\Gamma$}%
+  \nomenclature{$I(z)$}{Axial current along a thin wire}%
+  \nomenclature{$G_k(\mathbf x,\mathbf y)$}{3D Helmholtz Green’s function fundamental solution $e^{ik|\mathbf x-\mathbf y|}/(4\pi|\mathbf x-\mathbf y|)$}%
+  \nomenclature{$G_k(z,z')$}{Thin–wire kernel $e^{ik\sqrt{(z-z')^2+a^2}}/[4\pi\sqrt{(z-z')^2+a^2}]$}%
+  \nomenclature{$\Psi^{SL}_k,\,\Psi^{DL}_k$}{Maxwell single-/double-layer potentials}%
+  \nomenclature{$\mathcal S_k,\,\mathcal C_k$}{Maxwell boundary operators on $\Gamma$}%
+  \nomenclature{$V,\,K,\,K',\,W$}{Laplace BIE operators (single, double, adjoint double, hypersingular)}%
+  \nomenclature{$\langle\cdot,\cdot\rangle_\Gamma$}{Anti-symmetric duality pairing on $\Gamma$}%
+
+  % — Discretization
+  \nomenclature{$f_m,\,f_n$}{Piecewise–linear wire basis/test functions}%
+  \nomenclature{$\mathbf t(l)$}{Unit tangent along the wire}%
+  \nomenclature{$z_{mn}$}{Matrix entry in the discrete system}%
+\fi
+% \cleardoublepage
+% % Information for authors
+% %\include{README_author}
+% % \subfile{README_author}
+
+
+% % information about the template for everyone
+% % \input{README_notes/README_notes}
+
+% \begin{comment}
+% % If you actually want to have the full table of National Subject Categories (temporarily) include this appendix
+% \subfile{README_notes/National_Subject_Categories}
+% \cleardoublepage
+% \end{comment}
+
+% \begin{comment}
+% % Information for examiners
+% \ifxeorlua
+% \cleardoublepage
+% \input{README_notes/README_examiner_notes}
+% \fi
+% \end{comment}
+
+% \begin{comment}
+% % Information for administrators
+% \ifxeorlua
+% \cleardoublepage
+% \input{README_notes/README_for_administrators.tex}
+% \fi
+% \end{comment}
+
+% \begin{comment}
+% % Information for Course Coordinators
+% \ifxeorlua
+% \cleardoublepage
+% \input{README_notes/README_for_course_coordinators}
+% \fi
+% \end{comment}
+
+% %% The following label is necessary for computing the last page number of the body of the report to include in the "For DIVA" information
+% \label{pg:lastPageofMainmatter}
+
+\clearpage\thispagestyle{empty}\mbox{} % empty page with backcover on the other side
+\kthbackcover
+% \fancyhead{}  % Do not use header on this extra page or pages
+\section*{€€€€ For DIVA €€€€}
+% \lstset{numbers=none} %% remove any list line numbering
+\divainfo{pg:lastPageofPreface}{pg:lastPageofMainmatter}
+
+% % If there is an acronyms.tex file,
+% % add it to the end of the For DIVA information
+% % so that it can be used with the abstracts
+% % Note that the option "nolol" stops it from being listed in the List of Listings
+
+% % The following bit of ugliness is because of the problems PDFLaTeX has handling a non-breaking hyphen
+% % unless it is converted to UTF-8 encoding.
+% % If you do not use such characters in your acronyms, this could be simplified.
+% \ifxeorlua
+% \IfFileExists{lib/acronyms.tex}{
+% \section*{acronyms.tex}
+% \lstinputlisting[language={[LaTeX]TeX}, nolol, basicstyle=\ttfamily\color{black},
+% commentstyle=\color{black}, backgroundcolor=\color{white}]{lib/acronyms.tex}
+% }
+% {}
+% \else
+% \IfFileExists{lib/acronyms-for-pdflatex.tex}{
+% \section*{acronyms.tex}
+% \lstinputlisting[language={[LaTeX]TeX}, nolol, basicstyle=\ttfamily\color{black},
+% commentstyle=\color{black}, backgroundcolor=\color{white}]{lib/acronyms-for-pdflatex.tex}
+% }
+% {}
+% \fi
+
+
+\end{document}

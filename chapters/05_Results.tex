@@ -1,0 +1,240 @@
+\label{ch:resultsAndAnalysis}
+In this chapter the results for the tests described in \Cref{sec:v&v} are reported. \Cref{sec:verification_res} describes results of the verification made by means of comparison with the results obtained by computing the integrals in Maple. Then in \Cref{val:dipole}, the results algorithm is tested to compute the current distribution and radiation pattern of a dipole antenna.
+  \section{Maple Verification's Results}
+  \label{sec:verification_res}
+
+\subsection{Regular Assembler}
+\label{subsec:reg_verification_results}
+  The verification results for the first and second grid described in \Cref{subsec:setpgverification} are included in \Cref{fig:err}, we notice that increasing the number of quadrature points the regular assembler is convergent. The results only get "wobbly" as we approach machine precision. Furthermore, checking the regular assembler on the rotated grid yields that the results are equivalent than the ones on grid 1, so the values are correct.  The results of this test verify that the regular part of the assembler can be used reliably, as the error produced is within a very small margin of error from the reference solution
+
+  \begin{figure}
+  \centering
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=4cm]{figures/convergence_regular_1.png}
+    \caption{Grid 1}
+    \label{fig:conv_1}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=4cm]{figures/convergence_regular_2.png}
+    \caption{Grid 2}
+    \label{fig:conv_2}
+  \end{subfigure}
+  \caption{Values of Frobenius Norm of the matrix given by the regular assembler for increasing number of quadrature points.}
+  \label{fig:sidebyside}
+\end{figure}
+
+\begin{figure}
+  \centering
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=4cm]{figures/error_regular_1.png}
+    \caption{Grid 1}
+    \label{fig:err1}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=4cm]{figures/error_regular_2.png}
+    \caption{Grid 2}
+    \label{fig:err2}
+  \end{subfigure}
+  \caption{Values of the error of the norm of the matrix  given by the regular assembler for increasing number of quadrature points.}
+  \label{fig:err}
+\end{figure}
+
+
+  \subsection{Singular Assembler}
+  \label{subsec:sing_verification_results}
+  Similarly, as described in \Cref{subsec:setpgverification}. The results were extend by including the singular terms of the assembler, in order to isolate the behaviour induced by each part. So that the influence of each part of the assembler can be analysed separately. The testing were performed by fixing the number of regular quadrature points to 4, 8, and 16 per element, and then changing the number of singular quadrature points as done for the regular assembler. The results are reported in \Cref{fig:err_sing_4,fig:err_sing_8,fig:err_sing_16}. It is immediately clear how the solution does not reach the same level of precision of the one of the regular assembler. This is to be expected as we recall that to derive the singular assembler in \Cref{subsec:singular}, we approximate the inner integral with a Taylor expansion. Still, we notice that for 4 regular points (\Cref{fig:err_sing_4}), the precision of the singular assembler is as high as the one of the regular one, while for a higher number of quadrature points, it is still within the order of $10^{-12}$ of the reference solution.
+
+
+
+
+% \begin{figure}
+%   \centering
+%   \begin{subfigure}[b]{0.45\textwidth}
+%     \centering
+%     \includegraphics[width=\linewidth,height=4cm]{figures/conv_sing_1_nq4.png}
+%     \caption{Grid 1}
+%     \label{fig:err1}
+%   \end{subfigure}
+%   \hfill
+%   \begin{subfigure}[b]{0.45\textwidth}
+%     \centering
+%     \includegraphics[width=\linewidth,height=4cm]{figures/conv_sing_2_nq4.png}
+%     \caption{Grid 2}
+%     \label{fig:err2}
+%   \end{subfigure}
+%   \caption{Values of the Frobenius norm of the matrix for increasing number of singular quadrature points while keeping the regular assembly fixed at $n_q=4$.}
+%   \label{fig:err}
+% \end{figure}
+
+\begin{figure}
+  \centering
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=4cm]{figures/error_singular_1_nq4.png}
+    \caption{Grid 1}
+    \label{fig:err_sing_2_1}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=4cm]{figures/error_singular_2_nq4.png}
+    \caption{Grid 2}
+    \label{fig:errsing_2_2}
+  \end{subfigure}
+  \caption{Values of the relative error of the norm of the matrix for increasing number of singular quadrature points while keeping the regular assembly fixed at $n_q=4$.}
+  \label{fig:err_sing_4}
+\end{figure}
+
+
+% \begin{figure}
+%   \centering
+%   \begin{subfigure}[b]{0.45\textwidth}
+%     \centering
+%     \includegraphics[width=\linewidth,height=4cm]{figures/conv_sing_1_nq8.png}
+%     \caption{Grid 1}
+%     \label{fig:err1}
+%   \end{subfigure}
+%   \hfill
+%   \begin{subfigure}[b]{0.45\textwidth}
+%     \centering
+%     \includegraphics[width=\linewidth,height=4cm]{figures/conv_sing_2_nq8.png}
+%     \caption{Grid 2}
+%     \label{fig:err2}
+%   \end{subfigure}
+%   \caption{Values of the Frobenius norm of the matrix for increasing number of singular quadrature points while keeping the regular assembly fixed at $n_q=8$.}
+%   \label{fig:conv_sing_8}
+% \end{figure}
+
+\begin{figure}
+  \centering
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=4cm]{figures/error_singular_1_nq8.png}
+    \caption{Grid 1}
+    \label{fig:err_sing_2_1}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=4cm]{figures/error_singular_2_nq8.png}
+    \caption{Grid 2}
+    \label{fig:errsing_2_2}
+  \end{subfigure}
+  \caption{Values of the relative error of the norm of the matrix for increasing number of singular quadrature points while keeping the regular assembly fixed at $n_q=8$.}
+  \label{fig:err_sing_8}
+\end{figure}
+
+% \begin{figure}
+%   \centering
+%   \begin{subfigure}[b]{0.45\textwidth}
+%     \centering
+%     \includegraphics[width=\linewidth,height=4cm]{figures/conv_sing_1_nq16.png}
+%     \caption{Grid 1}
+%     \label{fig:err1}
+%   \end{subfigure}
+%   \hfill
+%   \begin{subfigure}[b]{0.45\textwidth}
+%     \centering
+%     \includegraphics[width=\linewidth,height=4cm]{figures/conv_sing_2_nq16.png}
+%     \caption{Grid 2}
+%     \label{fig:err2}
+%   \end{subfigure}
+%   \caption{Values of the Frobenius norm of the matrix for increasing number of singular quadrature points while keeping the regular assembly fixed at $n_q=16$.}
+%   \label{fig:err}
+% \end{figure}
+
+\begin{figure}
+  \centering
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=4cm]{figures/error_singular_1_nq16.png}
+    \caption{Grid 1}
+    \label{fig:err_sing_2_1}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=4cm]{figures/error_singular_2_nq16.png}
+    \caption{Grid 2}
+    \label{fig:errsing_2_2}
+  \end{subfigure}
+  \caption{Values of the relative error of the norm of the matrix for increasing number of singular quadrature points while keeping the regular assembly fixed at $n_q=16$.}
+  \label{fig:err_sing_16}
+\end{figure}
+
+
+
+\section{Validation Dipole Antenna}
+\label{val:dipole}
+The following test consisted in validating the algorithm on a dipole antenna, as described in \Cref{sec:v&v}. The grid in this case consisted on a straight wire with length $L$, the wavelength tested was $\lambda = 15L$. This geometry has a well-known current distribution for a delta-gap loading, as mentioned in \Cref{sec:v&v}. A further test consists in checking the current distribution for other values of the wavelength for which the current distribution is known. These results have reference solutions that can be found in literature, in particular in \cite[Chapter 4]{Balanis_1997} and \cite[Chapter 4]{Gibson_2022}
+
+\subsection{Setup}
+The linear system $\mathbf{Z}\mathbf{I} = \mathbf{V}$ was assembled with a delta-gap loading $V = [0 \, ... \, \frac{1}{\Delta_l}\, ... \, 0]$, with $\Delta_l$ being the length of an element, so with a point loading at the centre of the wire. We immediately see from \Cref{fig:cd_dipole1} that the shape of the current computed with \acrshort{BEMPP} is as it is expected from literature. 
+
+\subsection{Current Distribution}
+\label{subscec:cd}
+The results for the current distribution of the be seen in \Cref{fig:cd_dipole1,fig:cd_dipoles}. It can be how the small dipole has the expected linear behaviour, and the behaviour gets sinusoidal as the lambda get smaller. This behaviour is consistent with was is expected from literature, in particular what can be found in \cite[Chapter 4]{Gibson_2022}. To confirm these results we compute the input resistance and reactance of the half-wavelength dipole. The results, reported in \Cref{tab:res_comp}, show that the input impedance is consistent with the reference results taken from \cite[Chapter 4]{Balanis_1997}.
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/cd_dipole4.png}
+    \caption{Current Distribution of small dipole antenna of length $l=2$}
+    \label{fig:cd_dipole1}
+\end{figure}
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/cd_dipoles.png}
+    \caption{Current distribution}
+    \label{fig:cd_dipoles}
+\end{figure}
+\begin{table}[]
+    \centering
+    \begin{tabular}{|c|c|c|}
+    \hline
+    & Analytical value (Ohms) & BEMPP 50 elements (Ohms)\\
+       Reactance  &   42.5 &  42.07\\
+         Resistance & 73  & 73.13 \\
+         \hline
+     \end{tabular}
+    \caption{Comparison of impedance values of a half-wave dipole antenna between the known solution and the \acrshort{BEMPP} algorithm.}
+    \label{tab:res_comp}
+\end{table}
+\subsection{Convergence}
+\label{sec:convergence}
+The following step is to ensure that the algorithm converges, so to check that increasing number of elements yields a solution closer to the correct one. To do this, we tested an increasing number of elements on a half-wave dipole antenna, and we computed the $L^2$-norm of the error. Note that that technically the solution might not be in$L^2$, as we are only guaranteed it to be in $H^{-1/2}$, however, we know that for all the considered applications, this will be the case. The results, reported in \Cref{fig:error_el}, show a linear convergence with growing number of elements.
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/Screenshot 2025-07-24 000423.png}
+    \caption{Variation of the Error with the number of Elements}
+    \label{fig:error_el}
+\end{figure}
+\subsection{Far-Field Radiation Pattern}
+Next the far-field radiation pattern is plotted. We show the far-field for various wavelength. We compare them with the analytical formulation for dipole. Unfortunately, at the moment the potential operator as implemented is not working correctly, as the programme does not return physically meaningful results.  Therefore we had to resort to compute the far-field in the principal E-plane, with its own formula, being:
+\begin{equation}
+E_{\theta}(r,\theta)
+\;\approx\;
+i\,\eta_{0}\,
+\frac{e^{-j k r}}{2\pi\,r}
+\sin \theta\int_{-\frac{L}{2}}^{+\frac{L}{2}}
+I(z')\,e^{\,j k z' \cos\theta}\,\mathrm{d}z',
+\end{equation}
+For a dipole aligned with $z-$axis. This equation, which can found in  \cite[Chapter 4]{Balanis_1997}, start from the assumption that the distance between the observation point and any point on the wire $r$ is constant. in the far-field. The solution obtained are confronted with the ones of \cite[\S~4.5]{Balanis_1997}.  \Cref{fig:rad1,fig:rad2} shows the radiation pattern of the half-wavelength dipole. They are consistent with the reference results. 
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/radiation_half.png}
+    \caption{Far-field power radiation pattern of a half wavelength dipole on the Elevation plane $\varphi = 0$.}
+    \label{fig:rad1}
+\end{figure}
+\begin{figure}
+    \centering
+    \includegraphics[width=0.58\linewidth]{figures/Screenshot 2025-07-23 204810.png}
+    \caption{Far-field power radiation pattern of a $L=1.25\lambda$  dipole on the Elevation plane $\varphi = 0$.}
+    \label{fig:rad2}
+\end{figure}
+
+\cleardoublepage

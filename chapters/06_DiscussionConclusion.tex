@@ -1,0 +1,67 @@
+\label{ch:conclusion}
+
+\label{ch:conclusionsAndFutureWork}
+In this chapter we will reflect on the whole project, the challenge encountered, the results obtained, and the possible future steps. We will discuss the results and how they met the initial objectives of the project in \Cref{sec:conclusions}. Then, we will discuss the recommendation for the future work in \Cref{sec:futureWork}, and finally reflect on the impact of the project in \Cref{sec:reflections}.
+
+\section{ Discussion on the Initial Goals and Obtained Results}
+\label{sec:conclusions}
+
+% \engExpl{Describe the conclusions (reflect on the whole introduction given in Chapter 1).}
+
+
+  
+% \engExpl{Discuss the positive effects and the drawbacks.\\
+% Describe the evaluation of the results of the degree project.\\
+% Did you meet your goals?\\
+% What insights have you gained?\\
+% What suggestions can you give to others working in this area?\\
+% If you had it to do again, what would you have done differently?}
+
+In this project, we had the objective of contributing to the development of open-source computationally prototyping electromagnetics software by extending the open‑source Python library \acrfull{BEMPP} to support thin‑wire elements alongside its existing surface elements. During the project \acrshort{BEMPP} was  extended to handle mixed-dimension geometry, 1-D function spaces and operators.
+
+
+The reach the goal, the Pocklington thin‑wire integral formulation for an \acrfull{ATW} was implemented within \acrshort{BEMPP}’s Numba kernels, and by introducing compatible piecewise‑linear basis functions and 1D mesh support, we have enabled efficient boundary‑element analysis of arbitrarily shaped thin conductors.  After verifying that the numerical integration yielded consistent results, we tested the results of the implemented algorithm against reference solutions from literature on a dipole antenna. We found that our solution matched the reference solutions in terms of current distribution and input impedance for a small dipole and a half-wavelength dipole. Furthermore, we implemented a potential operator, however, we were not able to prove its functioning in time. To partially obviate this issue, that we tested the far-field radiation pattern of various wavelength antennas with a dedicate algorithm for the far-field. With this we found that the result obtained in \acrshort{BEMPP} where closely matching the ones found in available literature. 
+
+
+These advances form a functioning core for the extension of \acrshort{BEMPP} to handle the electromagnetic scattering of thin wires. These changes allow users in academia and industry alike to use \acrshort{BEMPP} for design and benchmarking of a wider variety of problems involving the electromagnetic scattering of thin wires. However, while promising, these results are limited and can be extended to improve their performance and usability, these limitations, as well as some suggestions for the future steps to extend this project, will be discussed in the following sections.
+\section{Limitations}
+\label{sec:limitations}
+
+Despite all the advances that make, there are several limitations to this project. The limitations are in the following areas: 
+\begin{enumerate}
+
+\item \textbf{Choice of Basis Functions:} only piecewise‑linear basis functions were implemented.
+  \item \textbf{Mixed Dimensional Handling:} Wire–surface coupling was not handled in the algorithm. 
+  \item \textbf{Solver Performance:} No preconditioner was implemented.
+  \item \textbf{Kernel Coverage:} Only Numba-based CPU kernels were extended; the newer PyOpenCL kernels remains unsupported for wire operators.
+\end{enumerate}
+
+These limitations affect the performance and versatility of the software in several ways. The limited choice of basis functions will affect the performance in the software in studying wires with non-standard geometries. The current lack of mixed-dimensional handling makes the study of complex geometry impossible, limiting the scope of usability of the software. The lack of dedicated preconditioning limits the speed of convergence of the linear system when using iterative solvers. This will hamper the use of the software for big systems, as it will require a lot of time and computational resource to solve them. Similarly, the PyOpenCL kernels would allow for a faster algorithm by using GPU resources. To handle these limitations some future steps that naturally follows from this project will be suggested
+
+\section{Future work}
+\label{sec:futureWork}
+% \sweExpl{Vad du har kvar ogjort?\\Vad är nästa självklara saker som ska göras?\\Vad tips kan du ge till nästa person som kommer att följa upp på ditt arbete?}
+% \engExpl{Describe valid future work that you or someone else could or should do.\\
+% Consider: What you have left undone? What are the next obvious things to be done? What hints can you give to the next person who is going to follow up on your work?}
+
+
+
+Due to the time constraints, not all the initial goals have been met. In these section, we will focus on some of the remaining issues that should be addressed, whether they were part of the initial project or they form a natural extension of the initial objectives. When possible, some ways to address these issues will be suggested.
+
+\subsection{What has been left undone?}
+\label{what-has-been-left-undone}
+The main initial goal that was not met was to expand \acrshort{BEMPP} to handle the coupling between wires and surfaces, and wire-surface junctions. This goal was not met, as the implementation and testing of the formulation for thin wires took longer than initially anticipated, and it was a prerequisite for the implementation of the coupling. This problem limits the versatility of the software, that can currently be used exclusively for geometries composed of thin wires or surfaces, while in several real-life applications you would encounter mixed-dimension geometries.  
+
+
+\subsection{Next things to be done}
+
+It follows from the previous paragraph, that the next logical step is to integrate the thin-wire formulation with the already existing formulation for surfaces. For disjuncted wire and surfaces, this would not require a development of a new kernel algorithm or function space, but just an modification of the assembler so that it can handle a mesh with objects of different dimension and a function space formed on that mesh. For geometries with a junction between a wire and a surface, the implementation could be more challenging, as it involves a modification of the basis functions on the surface near the junction to handle the current build-up that happens there. After this is done, I would recommend addressing the limitations of the project stated in \Cref{sec:limitations} by researching and implementing a preconditioner. 
+
+\section{Reflections and Conclusiom}
+\label{sec:reflections}
+This project has augmented the power and flexibility of open‑source scientific software: extending \acrshort{BEMPP} from surfaces to wires required deep engagement with both the mathematical foundations of boundary integral equations and the practical aspects of open-source code design. Through this work, I gained valuable experience in  numerical analysis, JIT compilation (Numba), and Python software development. I look forward to seeing these capabilities adopted by researchers and engineers for rapid, reproducible prototyping of complex electromagnetic systems, and more than that I hope to see this project extended beyond its current stage to enable even more features.
+
+
+
+
+\cleardoublepage
